@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.PlanItemMapper">
+
+    <insert id="add">
+        insert into plan_item(account, mid) values(#{account}, #{mid})
+    </insert>
+
+    <delete id="remove">
+        delete from plan_item where account = #{account} and mid = #{mid}
+    </delete>
+
+    <!-- 联表查询：方案表里只有 mid，需要 join merchant 才能显示名称、价格、图标 -->
+    <select id="findMerchantsByAccount" resultType="com.hq.entity.Merchant">
+        select m.mid, m.name, m.price, m.image, m.status, m.category
+        from plan_item p join merchant m on p.mid = m.mid
+        where p.account = #{account}
+        order by p.addTime desc
+    </select>
+
+    <!-- 总预算：方案内所有服务商报价之和，空方案返回 0 -->
+    <select id="totalBudget" resultType="java.lang.Double">
+        select ifnull(sum(m.price), 0)
+        from plan_item p join merchant m on p.mid = m.mid
+        where p.account = #{account}
+    </select>
+
+    <select id="count" resultType="int">
+        select count(*) from plan_item where account = #{account}
+    </select>
+</mapper>

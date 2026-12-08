@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.UserInfoMapper">
+
+    <!-- 登录校验：账号密码匹配 + 未被锁定 -->
+    <select id="doLogin" resultType="com.hq.entity.UserInfo">
+        select account, password, phone, nickname, role, mid, failCount, locked
+        from userInfo
+        where account = #{account} and password = #{password} and locked = 0
+    </select>
+
+    <!-- 注册查重 -->
+    <select id="findByAccount" resultType="com.hq.entity.UserInfo">
+        select account, password, phone, nickname, role, mid, failCount, locked
+        from userInfo where account = #{account}
+    </select>
+
+    <!-- 注册：普通用户默认 couple；昵称默认账号本身 -->
+    <insert id="register" parameterType="com.hq.entity.UserInfo">
+        insert into userInfo(account, password, phone, nickname, role)
+        values(#{account}, #{password}, #{phone}, #{account}, 'couple')
+    </insert>
+
+    <select id="getRole" parameterType="java.lang.String" resultType="java.lang.String">
+        select role from userInfo where account = #{account}
+    </select>
+
+    <select id="getMid" parameterType="java.lang.String" resultType="java.lang.String">
+        select mid from userInfo where account = #{account}
+    </select>
+
+    <!-- ===== 账号安全 ===== -->
+    <select id="findOne" resultType="com.hq.entity.UserInfo">
+        select account, password, phone, nickname, role, mid, failCount, locked
+        from userInfo where account = #{account}
+    </select>
+
+    <update id="incrFailCount">
+        update userInfo set failCount = failCount + 1 where account = #{account}
+    </update>
+
+    <update id="resetFailCount">
+        update userInfo set failCount = 0 where account = #{account}
+    </update>
+
+    <update id="lockAccount">
+        update userInfo set locked = 1 where account = #{account}
+    </update>
+
+    <update id="unlockAccount">
+        update userInfo set locked = 0, failCount = 0 where account = #{account}
+    </update>
+
+    <update id="updatePassword">
+        update userInfo set password = #{password} where account = #{account}
+    </update>
+
+    <update id="updateProfile">
+        update userInfo set nickname = #{nickname}, phone = #{phone} where account = #{account}
+    </update>
+
+    <select id="matchPhone" resultType="int">
+        select count(*) from userInfo where account = #{account} and phone = #{phone}
+    </select>
+
+    <!-- 管理员：全部用户（不返回密码） -->
+    <select id="allUsers" resultType="java.util.Map">
+        select account, phone, nickname, role, mid, failCount, locked
+        from userInfo order by account
+    </select>
+</mapper>

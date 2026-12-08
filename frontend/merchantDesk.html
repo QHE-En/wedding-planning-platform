@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 商家工作台</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1180px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:16px;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .panel{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;margin:20px 0;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .panel h3{font-size:16px;color:#9C5A66;margin-bottom:16px;}
+        .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+        input,select{padding:0 12px;height:38px;border:1px solid #E8DCD5;border-radius:8px;font-size:14px;
+            color:#4A3C3C;background:#FFFCFA;}
+        .btn{padding:9px 16px;background:#B76E79;color:#fff;border:none;border-radius:7px;font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .btn-ok{background:#6E9C7C;} .btn-no{background:#B0A5A0;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#F7EDE7;color:#9C5A66;font-size:12px;text-align:left;padding:11px 12px;}
+        td{padding:11px 12px;font-size:12px;border-top:1px solid #F3EAE4;}
+        .st{display:inline-block;font-size:11px;padding:4px 9px;border-radius:9px;}
+        .st-pending{background:#FDF0E0;color:#B9843A;}
+        .st-accepted{background:#E8F3EA;color:#4F8A5B;}
+        .st-rejected{background:#F0EDEA;color:#9B8B85;}
+        .st-done{background:#EAF0F7;color:#5A7FA0;}
+        .st-cancelled{background:#F7E8E8;color:#A56060;}
+        .reject-box{display:none;background:#FBF5F0;padding:14px;border-radius:8px;margin-top:8px;}
+        .empty{color:#A89A94;padding:24px;text-align:center;font-size:13px;}
+        .stat-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
+        .stat{flex:1;min-width:140px;background:#fff;border:1px solid #F0E4DC;border-radius:10px;padding:16px 20px;}
+        .stat .n{font-size:24px;color:#9C5A66;} .stat .l{font-size:12px;color:#9B8B85;margin-top:5px;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 商家工作台</h1>
+                <p>处理预约邀约、维护休息日、查看自家档期与店铺资料</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">入驻商家</span>
+                <a href="calendar.html">档期日历</a>
+                <a href="shop.html">我的店铺</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="stat-row" id="stats"></div>
+
+        <div class="panel">
+            <h3>待处理邀约（接受后档期正式占用，拒绝需填理由）</h3>
+            <div id="invList"></div>
+        </div>
+
+        <div class="panel">
+            <h3>历史邀约</h3>
+            <div id="historyList"></div>
+        </div>
+
+        <div class="panel">
+            <h3>设置休息日（该日期不再对外接单，已有旧约不受影响）</h3>
+            <div class="row">
+                <input type="date" id="rest_date">
+                <button class="btn" id="btn_rest">设为休息日</button>
+                <button class="btn btn-no" id="btn_clearRest">取消休息日</button>
+            </div>
+            <div id="restList"></div>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+let account = localStorage.getItem("currentAccount") || "";
+let myMid = "";
+
+function stLabel(s){
+    return '<span class="st st-'+s+'">'+({'pending':'待确认','accepted':'已接受','rejected':'已拒绝','cancelled':'已取消','done':'已完成'}[s]||s)+'</span>';
+}
+
+async function loadAll(){
+    let shop = await axios.get(API_BASE+"/merchant/myShop",{params:{operator:account}});
+    myMid = shop.data ? shop.data.mid : "";
+    if(!myMid){ alert("当前账号未关联商家店铺"); return; }
+
+    let res = await axios.get(API_BASE+"/booking/byMid",{params:{mid:myMid}});
+    let arr = res.data || [];
+    let pending = arr.filter(x=>x.status==="pending");
+    let accepted = arr.filter(x=>x.status==="accepted");
+    document.querySelector("#stats").innerHTML =
+        '<div class="stat"><div class="n">'+pending.length+'</div><div class="l">待处理邀约</div></div>'+
+        '<div class="stat"><div class="n">'+accepted.length+'</div><div class="l">已接单</div></div>'+
+        '<div class="stat"><div class="n">'+arr.length+'</div><div class="l">全部邀约</div></div>';
+
+    // 待处理：接受 / 拒绝（拒绝展开理由框）
+    let ph = '<table><tr><th>发起人</th><th>日期</th><th>时段</th><th>期望价</th><th>备注</th><th>操作</th></tr>';
+    if(pending.length===0) ph='<div class="empty">暂无待处理邀约</div>';
+    else for(let b of pending){
+        ph += '<tr><td>'+b.account+'</td><td>'+b.weddingDate+'</td><td>'+b.timeSlot+'</td>'+
+              '<td>¥'+b.expectPrice+'</td><td>'+(b.message||'—')+'</td><td>'+
+              '<button class="btn btn-ok" onclick="doAccept('+b.id+')">接受</button> '+
+              '<button class="btn btn-no" onclick="toggleReject('+b.id+')">拒绝</button>'+
+              '<div class="reject-box" id="rb'+b.id+'"><input id="reason'+b.id+'" placeholder="填写拒绝原因（必填）">'+
+              '<button class="btn btn-no" onclick="doReject('+b.id+')">确认拒绝</button></div>'+
+              '</td></tr>';
+    }
+    if(pending.length) ph+='</table>';
+    document.querySelector("#invList").innerHTML=ph;
+
+    // 历史
+    let hh = '<table><tr><th>发起人</th><th>日期</th><th>时段</th><th>状态</th><th>拒绝原因</th></tr>';
+    let history = arr.filter(x=>x.status!=="pending");
+    if(history.length===0) hh='<div class="empty">暂无历史邀约</div>';
+    else for(let b of history){
+        hh += '<tr><td>'+b.account+'</td><td>'+b.weddingDate+'</td><td>'+b.timeSlot+'</td>'+
+              '<td>'+stLabel(b.status)+'</td><td>'+(b.rejectReason||'—')+'</td></tr>';
+    }
+    if(history.length) hh+='</table>';
+    document.querySelector("#historyList").innerHTML=hh;
+
+    loadRest();
+}
+function toggleReject(id){
+    let box=document.querySelector("#rb"+id);
+    box.style.display = box.style.display==="block" ? "none" : "block";
+}
+async function doAccept(id){
+    if(!confirm("确认接受该邀约？档期将正式占用，新人会收到通知")) return;
+    let r = String((await axios.get(API_BASE+"/booking/accept",{params:{id:id,operatorMid:myMid}})).data).trim();
+    if(r==="true") alert("已接受，项目进入筹备中");
+    else if(r==="conflict") alert("档期已变化，请联系平台管理员协调");
+    else alert("操作失败："+r);
+    loadAll();
+}
+async function doReject(id){
+    let reason = document.querySelector("#reason"+id).value.trim();
+    if(!reason){ alert("拒绝必须填写原因"); return; }
+    let r = String((await axios.get(API_BASE+"/booking/reject",{params:{id:id,operatorMid:myMid,reason:reason}})).data).trim();
+    alert(r==="true"?"已拒绝，档期已释放":("操作失败："+r));
+    loadAll();
+}
+async function loadRest(){
+    let res = await axios.get(API_BASE+"/schedule/byMid",{params:{mid:myMid}});
+    let rest = (res.data||[]).filter(x=>x.status==="rest");
+    document.querySelector("#restList").innerHTML = rest.length
+        ? '<table><tr><th>日期</th><th>时段</th><th>操作</th></tr>'+
+          rest.map(r=>'<tr><td>'+r.dt+'</td><td>'+r.timeSlot+'</td>'+
+            '<td><button class="mini" onclick="clearRest(\''+r.dt+'\')">取消</button></td></tr>').join('')+'</table>'
+        : '<div class="empty">未设置休息日</div>';
+}
+async function clearRest(date){
+    await axios.get(API_BASE+"/schedule/clearRest",{params:{mid:myMid,date:date}});
+    loadRest();
+}
+document.querySelector("#btn_rest").onclick = async function(){
+    let date = document.querySelector("#rest_date").value;
+    if(!date){ alert("请选择日期"); return; }
+    await axios.get(API_BASE+"/schedule/setRest",{params:{mid:myMid,date:date}});
+    alert("已设为休息日，新的预约不能选择这天"); loadRest();
+};
+document.querySelector("#btn_clearRest").onclick = async function(){
+    let date = document.querySelector("#rest_date").value;
+    if(!date){ alert("请选择日期"); return; }
+    await axios.get(API_BASE+"/schedule/clearRest",{params:{mid:myMid,date:date}});
+    alert("已取消休息日"); loadRest();
+};
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let r = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    document.querySelector("#roleBadge").textContent = String(r.data)==="merchant"?"入驻商家":"非商家账号";
+    loadAll();
+}
+init();
+</script>
+</body>
+</html>

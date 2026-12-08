@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.MerchantMapper">
+
+    <!-- 统一字段列表：任务书 5 字段 + 方案扩展字段 -->
+    <sql id="cols">mid, name, price, image, status, category, holidayRate, phone, intro, address</sql>
+
+    <select id="getAll" resultType="com.hq.entity.Merchant">
+        select <include refid="cols"/> from merchant order by mid
+    </select>
+
+    <select id="getById" parameterType="java.lang.String" resultType="com.hq.entity.Merchant">
+        select <include refid="cols"/> from merchant where mid = #{mid}
+    </select>
+
+    <!-- 组合搜索：名称 + 状态 + 分类 -->
+    <select id="search" resultType="com.hq.entity.Merchant">
+        select <include refid="cols"/> from merchant
+        <where>
+            <if test="name != null and name != ''">and name like concat('%',#{name},'%')</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+            <if test="category != null and category != ''">and category = #{category}</if>
+        </where>
+        order by mid
+    </select>
+
+    <select id="searchPage" resultType="com.hq.entity.Merchant">
+        select <include refid="cols"/> from merchant
+        <where>
+            <if test="name != null and name != ''">and name like concat('%',#{name},'%')</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+            <if test="category != null and category != ''">and category = #{category}</if>
+        </where>
+        order by mid limit #{offset}, #{size}
+    </select>
+
+    <select id="countSearch" resultType="int">
+        select count(*) from merchant
+        <where>
+            <if test="name != null and name != ''">and name like concat('%',#{name},'%')</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+            <if test="category != null and category != ''">and category = #{category}</if>
+        </where>
+    </select>
+
+    <insert id="addMerchant" parameterType="com.hq.entity.Merchant">
+        insert into merchant(mid,name,price,image,status,category,holidayRate,phone,intro,address)
+        values(#{mid},#{name},#{price},#{image},'待审核',#{category},
+               #{holidayRate},#{phone},#{intro},#{address})
+    </insert>
+
+    <!-- 修改商家：编号不可改（方案硬规则），其余全可编辑 -->
+    <update id="updateMerchant" parameterType="com.hq.entity.Merchant">
+        update merchant
+        set name=#{name}, price=#{price}, image=#{image}, status=#{status},
+            category=#{category}, holidayRate=#{holidayRate}, phone=#{phone},
+            intro=#{intro}, address=#{address}
+        where mid=#{mid}
+    </update>
+
+    <delete id="deleteMerchant" parameterType="java.lang.String">
+        delete from merchant where mid=#{mid}
+    </delete>
+
+    <!-- ===== 方案新增 ===== -->
+
+    <update id="audit">
+        update merchant set status = #{status} where mid = #{mid}
+    </update>
+
+    <!-- 黑名单：用状态字段表达，加入黑名单改 status，移出恢复已合作 -->
+    <update id="setBlacklist">
+        update merchant set status = if(#{blacklist}, '黑名单', '已合作') where mid = #{mid}
+    </update>
+
+    <update id="stopMerchant">
+        update merchant set status = '停用' where mid = #{mid}
+    </update>
+
+    <!-- 是否有关联的未结束业务：accepted / pending 都算在办 -->
+    <select id="hasActiveBusiness" resultType="int">
+        select count(*) from booking
+        where mid = #{mid} and status in ('pending','accepted')
+    </select>
+
+    <select id="searchByPrice" resultType="com.hq.entity.Merchant">
+        select <include refid="cols"/> from merchant
+        where status = '已合作' and price &gt;= #{min}
+        <if test="max &gt; 0">and price &lt;= #{max}</if>
+        order by price
+    </select>
+
+    <update id="updateOwnShop">
+        update merchant
+        set name=#{name}, price=#{price}, image=#{image}, phone=#{phone},
+            intro=#{intro}, address=#{address}, holidayRate=#{holidayRate}
+        where mid=#{mid}
+    </update>
+
+    <!-- 预算总览：状态语义改为已合作 -->
+    <select id="getBudgetStats" resultType="java.util.Map">
+        select count(*) as totalCount,
+               ifnull(round(sum(price),2),0) as totalPrice,
+               ifnull(round(avg(price),2),0) as avgPrice,
+               sum(case when status='已合作' then 1 else 0 end) as bookableCount,
+               sum(case when status='停用' then 1 else 0 end) as pausedCount,
+               sum(case when status='黑名单' then 1 else 0 end) as blacklistCount
+        from merchant
+    </select>
+
+    <select id="getCategoryStats" resultType="java.util.Map">
+        select category, count(*) as cnt, round(sum(price),2) as subtotal
+        from merchant where status = '已合作'
+        group by category order by subtotal desc
+    </select>
+
+    <select id="getDistinctCategories" resultType="java.lang.String">
+        select name from category order by id
+    </select>
+</mapper>

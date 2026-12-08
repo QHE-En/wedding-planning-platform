@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须和 Mapper 接口的全类名完全一致 -->
+<mapper namespace="com.hq.mapper.ApplyMapper">
+
+    <!-- 提交申请：status 固定写 pending（待审批），时间用数据库 now() -->
+    <insert id="submit" parameterType="com.hq.entity.Apply">
+        insert into apply(account, password, phone, company, category, applyTime, status)
+        values(#{account}, #{password}, #{phone}, #{company}, #{category}, now(), 'pending')
+    </insert>
+
+    <!-- 按账号查申请：查重和查进度都用它 -->
+    <select id="findByAccount" resultType="com.hq.entity.Apply">
+        select account, password, phone, company, category, applyTime, status
+        from apply where account = #{account}
+    </select>
+
+    <!-- 审批列表：最新申请的排在最前面 -->
+    <select id="findAll" resultType="com.hq.entity.Apply">
+        select account, password, phone, company, category, applyTime, status
+        from apply order by applyTime desc
+    </select>
+
+    <!-- 通过：只改状态，账号真正生效靠下面的 createUserFromApply -->
+    <update id="approve">
+        update apply set status = 'approved' where account = #{account}
+    </update>
+
+    <!-- 驳回：改状态为 rejected -->
+    <update id="reject">
+        update apply set status = 'rejected' where account = #{account}
+    </update>
+
+    <!-- 生成下一个店铺编号：取现有 m数字 最大值 +1，得到 m013、m014... -->
+    <select id="getNextMid" resultType="java.lang.String">
+        select concat('m', lpad(ifnull(max(cast(substring(mid,2) as unsigned)), 0) + 1, 3, '0'))
+        from merchant where mid regexp '^m[0-9]+$'
+    </select>
+
+    <!-- 把申请账号复制进正式用户表，角色 provider 并关联刚创建的店铺 -->
+    <insert id="createUserFromApply">
+        insert into userInfo(account, password, phone, role, mid)
+        select account, password, phone, 'provider', #{mid} from apply where account = #{account}
+    </insert>
+
+    <!-- 自动建店铺：名称取申请时的服务商名称，报价先给 0 由服务商登录后完善 -->
+    <insert id="createMerchantFromApply">
+        insert into merchant(mid, name, price, image, status, category)
+        select #{mid}, company, 0, '💒', '可预订', category
+        from apply where account = #{account}
+    </insert>
+
+    <!-- 查重：正式用户表里有没有这个账号 -->
+    <select id="accountExistsInUser" resultType="int">
+        select count(*) from userInfo where account = #{account}
+    </select>
+</mapper>

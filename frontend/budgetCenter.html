@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼预算中心</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1180px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;}
+        header h1{font-size:21px;letter-spacing:2px;}
+        .nav-links{display:flex;gap:16px;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .toolbar{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:16px 22px;margin:20px 0;
+            display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+        select,input{padding:0 12px;height:38px;border:1px solid #E8DCD5;border-radius:8px;font-size:14px;
+            color:#4A3C3C;background:#FFFCFA;}
+        .btn{padding:9px 16px;background:#B76E79;color:#fff;border:none;border-radius:7px;font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .mini{padding:5px 12px;background:#F7EDE7;color:#9C5A66;border:none;border-radius:6px;font-size:12px;cursor:pointer;}
+        .warn{background:#FDECEC;color:#A56060;padding:14px 20px;border-radius:10px;margin:16px 0;
+            font-size:14px;border-left:4px solid #C97A7A;}
+        .stats{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0;}
+        .stat{flex:1;min-width:160px;background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:18px 22px;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .stat .num{font-size:25px;color:#9C5A66;}
+        .stat .lbl{font-size:12px;color:#9B8B85;margin-top:6px;}
+        .grid{display:flex;gap:20px;flex-wrap:wrap;}
+        .panel{flex:1;min-width:340px;background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .panel h3{font-size:16px;color:#9C5A66;margin-bottom:16px;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#F7EDE7;color:#9C5A66;font-size:12px;text-align:left;padding:10px;}
+        td{padding:10px;font-size:12px;border-top:1px solid #F3EAE4;}
+        .bar{height:8px;background:#F0E4DC;border-radius:4px;overflow:hidden;margin-top:4px;}
+        .bar i{display:block;height:100%;background:#D4AF7A;}
+        .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+        .row input,.row select{flex:1;min-width:100px;}
+        .empty{color:#A89A94;padding:20px;text-align:center;font-size:13px;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <h1>禧联云 · 婚礼预算中心</h1>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="project.html">婚礼项目</a>
+                <a href="main.html">资源库</a>
+                <a href="team.html">挑团队</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <label style="font-size:13px;color:#7A6A64;">选择项目</label>
+            <select id="sel_project" style="min-width:220px;"></select>
+            <button class="btn" id="btn_switch">查看预算</button>
+            <span id="budgetIdLabel" style="font-size:12px;color:#9B8B85;"></span>
+        </div>
+
+        <div id="warnBox"></div>
+        <div class="stats" id="stats"></div>
+
+        <div class="grid">
+            <div class="panel">
+                <h3>预算分项（自动算占比）</h3>
+                <div class="row">
+                    <input id="item_name" placeholder="分项名称" style="max-width:140px;">
+                    <input type="number" id="item_est" placeholder="预估金额" style="max-width:130px;">
+                    <button class="btn" id="btn_addItem">新增</button>
+                </div>
+                <div id="itemList"></div>
+            </div>
+            <div class="panel">
+                <h3>支出记录</h3>
+                <div class="row">
+                    <input id="exp_name" placeholder="支出项目" style="max-width:140px;">
+                    <input type="number" id="exp_amount" placeholder="金额" style="max-width:110px;">
+                    <select id="exp_status" style="max-width:110px;">
+                        <option>待支付</option><option>已支付</option><option>待结算</option>
+                    </select>
+                    <button class="btn" id="btn_addExp">记一笔</button>
+                </div>
+                <div id="expList"></div>
+            </div>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+let account = localStorage.getItem("currentAccount") || "";
+let curBudget = 0;
+function money(n){ return "¥" + Number(n||0).toLocaleString("zh-CN"); }
+
+async function loadProjects(){
+    let res = await axios.get(API_BASE+"/project/myList",{params:{account:account,status:""}});
+    let html = '<option value="">请选择项目</option>';
+    for(let p of res.data||[]){ html += '<option value="'+p.id+'">'+p.name+'（'+p.weddingDate+'）</option>'; }
+    document.querySelector("#sel_project").innerHTML = html;
+}
+
+async function switchProject(){
+    let pid = document.querySelector("#sel_project").value;
+    if(!pid){ alert("请先选择项目"); return; }
+    let r = await axios.get(API_BASE+"/budget/findByProject",{params:{projectId:pid}});
+    curBudget = Number(r.data)||0;
+    if(curBudget===0){
+        let total = prompt("该项目还没有预算方案，请输入总预算金额：","100000");
+        if(total && Number(total)>0){
+            let c = await axios.get(API_BASE+"/budget/create",{params:{projectId:pid,totalAmount:total,operator:account}});
+            curBudget = Number(c.data);
+        }else{ alert("未设置预算，无法查看预算中心"); return; }
+    }
+    document.querySelector("#budgetIdLabel").textContent = "预算方案 #"+curBudget;
+    render();
+}
+
+async function render(){
+    let res = await axios.get(API_BASE+"/budget/overview",{params:{budgetId:curBudget,operator:account}});
+    let d = res.data;
+
+    // 超支预警
+    document.querySelector("#warnBox").innerHTML = d.overBudget
+        ? '<div class="warn">⚠ 预算超支：实际支出 '+money(d.expenseSum)+' 已超过总预算 '+money(d.totalAmount)+
+          '，超出 '+money(d.overAmount)+'（系统仅提醒，不阻止继续记录）</div>' : '';
+
+    document.querySelector("#stats").innerHTML =
+        '<div class="stat"><div class="num">'+money(d.totalAmount)+'</div><div class="lbl">总预算</div></div>'+
+        '<div class="stat"><div class="num" style="color:#C69B5A;">'+money(d.estimatedSum)+'</div><div class="lbl">分项预估合计</div></div>'+
+        '<div class="stat"><div class="num" style="color:'+(d.overBudget?'#A56060':'#4F8A5B')+';">'+money(d.expenseSum)+'</div><div class="lbl">实际支出</div></div>'+
+        '<div class="stat"><div class="num" style="color:#9B8B85;">'+money(d.remain)+'</div><div class="lbl">剩余</div></div>';
+
+    // 分项列表 + 占比条
+    let ih = '<table><tr><th>分项</th><th>预估</th><th>占比</th><th></th></tr>';
+    for(let it of (d.items||[])){
+        ih += '<tr><td>'+it.name+'</td><td>'+money(it.estimated)+'</td>'+
+              '<td>'+it.pct+'%<div class="bar"><i style="width:'+Math.min(100,it.pct)+'%"></i></div></td>'+
+              '<td><button class="mini" onclick="delItem('+it.id+')">删</button></td></tr>';
+    }
+    ih += '</table>';
+    if(!(d.items||[]).length) ih = '<div class="empty">还没有预算分项</div>';
+    document.querySelector("#itemList").innerHTML = ih;
+
+    // 支出列表
+    let eh = '<table><tr><th>项目</th><th>金额</th><th>状态</th><th></th></tr>';
+    for(let e of (d.expenses||[])){
+        eh += '<tr><td>'+e.name+'</td><td>'+money(e.amount)+'</td><td>'+e.payStatus+'</td>'+
+              '<td><button class="mini" onclick="delExpense('+e.id+')">删</button></td></tr>';
+    }
+    eh += '</table>';
+    if(!(d.expenses||[]).length) eh = '<div class="empty">还没有支出记录</div>';
+    document.querySelector("#expList").innerHTML = eh;
+}
+
+document.querySelector("#btn_switch").onclick = switchProject;
+document.querySelector("#btn_addItem").onclick = async function(){
+    let name = document.querySelector("#item_name").value.trim();
+    let est = document.querySelector("#item_est").value;
+    if(!name || !est){ alert("请填写分项名称和预估金额"); return; }
+    await axios.get(API_BASE+"/budget/addItem",{params:{budgetId:curBudget,name:name,estimated:est,operator:account}});
+    document.querySelector("#item_name").value=""; document.querySelector("#item_est").value="";
+    render();
+};
+document.querySelector("#btn_addExp").onclick = async function(){
+    let name = document.querySelector("#exp_name").value.trim();
+    let amount = document.querySelector("#exp_amount").value;
+    let status = document.querySelector("#exp_status").value;
+    if(!name || !amount){ alert("请填写支出项目和金额"); return; }
+    let r = String((await axios.get(API_BASE+"/budget/addExpense",{params:{
+        budgetId:curBudget,name:name,amount:amount,payStatus:status,operator:account
+    }})).data).trim();
+    if(r==="true"){ document.querySelector("#exp_name").value=""; document.querySelector("#exp_amount").value=""; }
+    render();
+};
+async function delItem(id){ await axios.get(API_BASE+"/budget/deleteItem",{params:{budgetId:curBudget,id:id,operator:account}}); render(); }
+async function delExpense(id){ await axios.get(API_BASE+"/budget/deleteExpense",{params:{budgetId:curBudget,id:id,operator:account}}); render(); }
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let r = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    document.querySelector("#roleBadge").textContent =
+        String(r.data)==="admin"?"系统管理员":(String(r.data)==="merchant"?"入驻商家":"普通用户");
+    await loadProjects();
+}
+init();
+</script>
+</body>
+</html>

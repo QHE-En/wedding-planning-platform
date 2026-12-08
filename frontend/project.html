@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 我的婚礼项目</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1180px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .btn{padding:9px 18px;background:#B76E79;color:#fff;border:none;border-radius:7px;
+            font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .btn-ok{background:#6E9C7C;} .btn-no{background:#B0A5A0;}
+        .panel{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;margin:20px 0;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .panel h3{font-size:16px;color:#9C5A66;margin-bottom:16px;}
+        .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+        .row label{font-size:13px;color:#7A6A64;min-width:90px;}
+        select,input{padding:0 12px;height:40px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:14px;color:#4A3C3C;background:#FFFCFA;flex:1;min-width:140px;}
+        .cards{display:flex;gap:18px;flex-wrap:wrap;}
+        .card{flex:1;min-width:300px;background:#fff;border:1px solid #F0E4DC;border-radius:12px;
+            padding:22px;box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .card h3{font-size:17px;color:#4A3C3C;margin-bottom:8px;}
+        .st{display:inline-block;font-size:11px;padding:4px 10px;border-radius:10px;}
+        .st-draft{background:#F0EDEA;color:#9B8B85;}
+        .st-pending{background:#FDF0E0;color:#B9843A;}
+        .st-preparing{background:#E8F3EA;color:#4F8A5B;}
+        .st-done{background:#EAF0F7;color:#5A7FA0;}
+        .st-cancelled{background:#F7E8E8;color:#A56060;}
+        .meta{font-size:13px;color:#7A6A64;margin:6px 0;line-height:1.7;}
+        .actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}
+        table{width:100%;border-collapse:collapse;margin-top:12px;}
+        th{background:#F7EDE7;color:#9C5A66;font-size:12px;text-align:left;padding:10px 12px;}
+        td{padding:10px 12px;font-size:12px;border-top:1px solid #F3EAE4;}
+        .detail{display:none;margin-top:20px;}
+        .empty{color:#A89A94;padding:30px;text-align:center;}
+        .hint{font-size:12px;color:#9B8B85;line-height:1.7;margin-top:10px;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 我的婚礼项目</h1>
+                <p>草稿自由搭配 → 发起邀约 → 商家接单 → 筹备中 → 完成</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="main.html">资源库</a>
+                <a href="team.html">挑团队</a>
+                <a href="guide.html">筹备指南</a>
+                <a href="budgetCenter.html">预算中心</a>
+                <a href="booking.html">邀约管理</a>
+                <a href="profile.html">个人中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="panel">
+            <h3>新建婚礼项目（默认草稿，不占商家档期）</h3>
+            <div class="row">
+                <label>项目名称</label><input id="new_name" placeholder="如：我的草坪婚礼">
+                <label>婚期</label><input type="date" id="new_date">
+            </div>
+            <div class="row">
+                <label>举办地点</label><input id="new_addr" placeholder="如：云顶花园">
+                <button class="btn" id="btn_create">创建项目</button>
+            </div>
+            <p class="hint">草稿阶段可以随时改日期、增减商家，不占用档期；发起邀约后就不能直接改婚期了，需要先取消全部邀约。</p>
+        </div>
+
+        <div class="cards" id="cards"></div>
+        <div class="detail" id="detailBox"></div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+let account = localStorage.getItem("currentAccount") || "";
+let myMerchants = [];
+// 从「挑团队」页带过来的预选参数：mid / date / slot
+let preselect = {
+    mid: new URLSearchParams(location.search).get("mid") || "",
+    date: new URLSearchParams(location.search).get("date") || "",
+    slot: new URLSearchParams(location.search).get("slot") || "全天"
+};
+
+function stLabel(s){
+    return '<span class="st st-'+s+'">'+({'draft':'草稿','pending':'待商家确认','preparing':'筹备中','done':'已完成','cancelled':'已取消'}[s]||s)+'</span>';
+}
+
+// 时段下拉：默认项高亮带过来的时段
+function slotOptions(sel){
+    let html="";
+    for(let s of ["全天","上午","下午","晚上"]){
+        html += '<option value="'+s+'"'+(s===sel?" selected":"")+'>'+s+'</option>';
+    }
+    return html;
+}
+
+async function loadMine(){
+    let res = await axios.get(API_BASE+"/project/myList",{params:{account:account,status:""}});
+    let arr = res.data || [];
+    if(arr.length===0){ document.querySelector("#cards").innerHTML='<div class="empty">还没有婚礼项目，先在上方建一个吧</div>'; return; }
+    let html="";
+    for(let p of arr){
+        html += '<div class="card"><h3>'+p.name+'</h3>'+stLabel(p.status)+
+            '<div class="meta">婚期：'+(p.weddingDate||'未定')+'<br>地点：'+(p.address||'未定')+
+            '<br>预算方案：'+(p.budgetId?('#'+p.budgetId):'未绑定')+'</div>'+
+            '<div class="actions">'+
+            '<button class="btn" onclick="openDetail('+p.id+')">查看详情</button>';
+        if(p.status==="draft"){
+            html += '<button class="btn btn-no" onclick="doCancel('+p.id+')">取消项目</button>';
+        }else if(p.status==="pending"||p.status==="preparing"){
+            html += '<button class="btn btn-ok" onclick="doFinish('+p.id+')">标记完成</button>'+
+                    '<button class="btn btn-no" onclick="doCancel('+p.id+')">取消项目</button>';
+        }
+        html += '</div></div>';
+    }
+    document.querySelector("#cards").innerHTML=html;
+}
+
+// 展开项目详情：草稿可增删商家、改日期；发起邀约走四层校验
+async function openDetail(id){
+    let res = await axios.get(API_BASE+"/project/detail",{params:{id:id,account:account}});
+    let d = res.data;
+    let p = d.project;
+    let html = '<div class="panel"><h3>项目详情 · '+p.name+' '+stLabel(p.status)+'</h3>';
+
+    // 草稿状态：显示编辑区和发起邀约
+    if(p.status==="draft"){
+        html += '<div class="row"><label>改婚期</label><input type="date" id="edit_date" value="'+p.weddingDate+'">'+
+                '<label>改地点</label><input id="edit_addr" value="'+(p.address||'')+'">'+
+                '<button class="btn" id="btn_update">保存草稿</button></div>';
+        html += '<h3 style="margin-top:20px;">草稿内商家（不占档期）</h3><table><tr><th>编号</th><th>名称</th><th>分类</th><th>操作</th></tr>';
+        for(let m of (d.merchants||[])){
+            html += '<tr><td>'+m.mid+'</td><td>'+m.merchantName+'</td><td>'+m.category+'</td>'+
+                    '<td><button class="btn btn-no" onclick="rmMerchant('+id+',\''+m.mid+'\')">移除</button></td></tr>';
+        }
+        html += '</table>';
+        html += '<div class="row" style="margin-top:14px;"><label>添加商家</label>'+
+                '<select id="sel_add"></select><button class="btn" id="btn_add">加入草稿</button></div>';
+        html += '<h3 style="margin-top:20px;">发起邀约（四层校验）</h3>'+
+                '<div class="row"><label>选草稿内商家</label><select id="sel_invite"></select>'+
+                '<label>服务时段</label><select id="sel_invite_slot" style="max-width:120px;">'+
+                    slotOptions(preselect.slot)+'</select>'+
+                '<label>期望价</label><input type="number" id="inv_price" value="0" style="max-width:130px;"></div>'+
+                '<div class="row"><label>备注</label><input id="inv_msg" placeholder="说说你的需求"></div>'+
+                '<button class="btn" id="btn_invite">提交邀约</button>'+
+                (preselect.mid ? '<p class="hint">已从「挑团队」带入团队 '+preselect.mid+'、婚期 '+preselect.date+
+                    '、时段 '+preselect.slot+'。若这家不在草稿里，请先用上方「加入草稿」添加后再提交。</p>' :
+                    '<p class="hint">想先看哪家团队那天有空档？去「挑团队」页按婚期挑，点可约时段会自动带过来。</p>');
+    }
+
+    // 邀约列表：各状态都显示，拒绝的带理由
+    html += '<h3 style="margin-top:24px;">邀约记录</h3><table><tr><th>商家</th><th>日期</th><th>时段</th><th>状态</th><th>说明</th></tr>';
+    for(let i of (d.invitations||[])){
+        let st = {'pending':'待确认','accepted':'已接受','rejected':'已拒绝','cancelled':'已取消','done':'已完成'}[i.status]||i.status;
+        let extra = i.status==='rejected' ? ('拒绝原因：'+(i.rejectReason||'无')) : (i.message||'—');
+        html += '<tr><td>'+(i.merchantName||i.mid)+'</td><td>'+i.dt+'</td><td>'+i.timeSlot+'</td>'+
+                '<td>'+st+'</td><td>'+extra+'</td></tr>';
+    }
+    html += '</table></div>';
+
+    let box = document.querySelector("#detailBox");
+    box.innerHTML = html;
+    box.style.display="block";
+    box.scrollIntoView({behavior:"smooth"});
+
+    // 草稿状态的事件绑定
+    if(p.status==="draft"){
+        let merchantOptions = '<option value="">请选择</option>';
+        let inDraft = false;
+        for(let m of (d.merchants||[])){
+            let chosen = (preselect.mid && preselect.mid===m.mid) ? " selected" : "";
+            if(preselect.mid && preselect.mid===m.mid) inDraft = true;
+            merchantOptions += '<option value="'+m.mid+'"'+chosen+'>'+m.merchantName+'</option>';
+        }
+        // 全部可合作商家供加入草稿
+        let all = await axios.get(API_BASE+"/merchant/getAll");
+        let addOptions = '<option value="">请选择商家</option>';
+        for(let m of all.data){ if(m.status==="已合作") addOptions += '<option value="'+m.mid+'">'+m.mid+' · '+m.name+'</option>'; }
+        document.querySelector("#sel_add").innerHTML = addOptions;
+        document.querySelector("#sel_invite").innerHTML = merchantOptions;
+
+        // 从挑团队页带入的团队若不在草稿里，自动加入草稿，方便直接发邀约
+        if(preselect.mid && !inDraft){
+            let added = await axios.get(API_BASE+"/project/addMerchant",{params:{
+                projectId:id, mid:preselect.mid, operator:account
+            }});
+            if(String(added.data).trim()==="true"){
+                let opt = '<option value="'+preselect.mid+'" selected>'+preselect.mid+'（新选团队）</option>';
+                document.querySelector("#sel_invite").innerHTML += opt;
+            }
+        }
+
+        document.querySelector("#btn_update").onclick = async function(){
+            let r = String((await axios.get(API_BASE+"/project/updateDraft",{params:{
+                id:id, name:p.name,
+                weddingDate:document.querySelector("#edit_date").value,
+                address:document.querySelector("#edit_addr").value.trim(),
+                budgetId:p.budgetId||0, operator:account
+            }})).data).trim();
+            alert(r==="true"?"草稿已保存":"保存失败："+r); loadMine();
+        };
+        document.querySelector("#btn_add").onclick = async function(){
+            let mid = document.querySelector("#sel_add").value;
+            if(!mid){ alert("请选择商家"); return; }
+            let r = String((await axios.get(API_BASE+"/project/addMerchant",{params:{projectId:id,mid:mid,operator:account}})).data).trim();
+            alert(r==="true"?"已加入草稿":"添加失败："+r); openDetail(id);
+        };
+        document.querySelector("#btn_invite").onclick = async function(){
+            let mid = document.querySelector("#sel_invite").value;
+            if(!mid){ alert("请先把商家加入草稿，再发起邀约"); return; }
+            let slot = document.querySelector("#sel_invite_slot").value || "全天";
+            // 婚期优先用挑团队页带来的日期，否则用项目草稿的婚期
+            let inviteDate = preselect.date || p.weddingDate;
+            let r = String((await axios.get(API_BASE+"/booking/invite",{params:{
+                projectId:id, mid:mid, weddingDate:inviteDate, timeSlot:slot,
+                startSlot:slot, endSlot:slot,
+                expectPrice:document.querySelector("#inv_price").value||0,
+                message:document.querySelector("#inv_msg").value.trim(), operator:account
+            }})).data).trim();
+            let msg = {ok:"邀约已发出，商家档期已临时锁定",occupied:"该商家这一天已被占用，请换商家或改期",
+                rest:"该商家当天是休息日",overlap:"项目内同一商家时段重叠",stopped:"该商家停用或黑名单，不可预约",
+                duplicate:"已邀约过该商家该日期",wrongstatus:"当前项目状态不能发起邀约"}[r]||("提交失败："+r);
+            alert(msg); loadMine(); openDetail(id);
+        };
+    }
+}
+async function rmMerchant(pid,mid){
+    await axios.get(API_BASE+"/project/removeMerchant",{params:{projectId:pid,mid:mid,operator:account}});
+    openDetail(pid);
+}
+async function doFinish(id){
+    if(!confirm("婚礼已顺利结束？确认后项目完成并释放全部商家档期")) return;
+    let r = String((await axios.get(API_BASE+"/project/finish",{params:{id:id,operator:account}})).data).trim();
+    alert(r==="true"?"项目已完成，档期已释放":"操作失败："+r); loadMine();
+}
+async function doCancel(id){
+    if(!confirm("确认取消项目？全部邀约作废、档期释放，不可恢复")) return;
+    let r = String((await axios.get(API_BASE+"/project/cancel",{params:{id:id,operator:account}})).data).trim();
+    alert(r==="true"?"项目已取消，档期已释放":"操作失败："+r); loadMine();
+}
+
+document.querySelector("#btn_create").onclick = async function(){
+    let name = document.querySelector("#new_name").value.trim();
+    let date = document.querySelector("#new_date").value;
+    let addr = document.querySelector("#new_addr").value.trim();
+    if(!name || !date){ alert("请填写项目名称和婚期"); return; }
+    let r = await axios.get(API_BASE+"/project/create",{params:{account:account,name:name,weddingDate:date,address:addr,budgetId:0}});
+    alert("项目已创建（草稿），可以开始挑商家了");
+    document.querySelector("#new_name").value=""; document.querySelector("#new_addr").value="";
+    loadMine();
+};
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let r = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    let role = String(r.data).trim();
+    document.querySelector("#roleBadge").textContent =
+        role==="admin"?"系统管理员":(role==="merchant"?"入驻商家":"普通用户");
+    loadMine();
+}
+init();
+</script>
+</body>
+</html>

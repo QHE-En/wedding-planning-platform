@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.BookingMapper">
+
+    <!-- 新增邀约：状态固定 pending -->
+    <insert id="add" parameterType="com.hq.entity.Booking">
+        insert into booking(projectId,account,mid,weddingDate,timeSlot,startSlot,endSlot,
+                            expectPrice,message,status)
+        values(#{projectId},#{account},#{mid},#{weddingDate},#{timeSlot},
+               #{startSlot},#{endSlot},#{expectPrice},#{message},'pending')
+    </insert>
+
+    <select id="findByAccount" resultType="com.hq.entity.Booking">
+        select id,projectId,account,mid,weddingDate,timeSlot,startSlot,endSlot,
+               expectPrice,message,status,rejectReason,createTime
+        from booking where account = #{account} order by createTime desc
+    </select>
+
+    <select id="findByMid" resultType="com.hq.entity.Booking">
+        select id,projectId,account,mid,weddingDate,timeSlot,startSlot,endSlot,
+               expectPrice,message,status,rejectReason,createTime
+        from booking where mid = #{mid} order by createTime desc
+    </select>
+
+    <select id="findAll" resultType="com.hq.entity.Booking">
+        select id,projectId,account,mid,weddingDate,timeSlot,startSlot,endSlot,
+               expectPrice,message,status,rejectReason,createTime
+        from booking order by createTime desc
+    </select>
+
+    <select id="findByStatus" resultType="com.hq.entity.Booking">
+        select id,projectId,account,mid,weddingDate,timeSlot,startSlot,endSlot,
+               expectPrice,message,status,rejectReason,createTime
+        from booking where status = #{status} order by createTime desc
+    </select>
+
+    <select id="findById" resultType="com.hq.entity.Booking">
+        select id,projectId,account,mid,weddingDate,timeSlot,startSlot,endSlot,
+               expectPrice,message,status,rejectReason,createTime
+        from booking where id = #{id}
+    </select>
+
+    <select id="findByProject" resultType="com.hq.entity.Booking">
+        select id,projectId,account,mid,weddingDate,timeSlot,startSlot,endSlot,
+               expectPrice,message,status,rejectReason,createTime
+        from booking where projectId = #{projectId} order by weddingDate,timeSlot
+    </select>
+
+    <!-- 项目详情的邀约列表：带商家名和分类 -->
+    <select id="detailByProject" resultType="java.util.Map">
+        select b.id,b.projectId,b.mid,m.name as merchantName,m.category,m.image,
+               b.weddingDate as dt,b.timeSlot,b.startSlot,b.endSlot,
+               b.expectPrice,b.message,b.status,b.rejectReason,b.createTime
+        from booking b left join merchant m on b.mid = m.mid
+        where b.projectId = #{projectId}
+        order by b.weddingDate, b.timeSlot
+    </select>
+
+    <select id="belongsTo" resultType="int">
+        select count(*) from booking where id = #{id} and account = #{account}
+    </select>
+
+    <select id="belongsToMerchant" resultType="int">
+        select count(*) from booking where id = #{id} and mid = #{mid}
+    </select>
+
+    <update id="updateStatus">
+        update booking set status = #{status} where id = #{id}
+    </update>
+
+    <!-- 拒绝时同时写理由和状态 -->
+    <update id="rejectWithReason">
+        update booking set status = 'rejected', rejectReason = #{reason} where id = #{id}
+    </update>
+
+    <!-- 查重：同一项目同一商家同一天同一时段，排除已拒绝/已取消 -->
+    <select id="exists" resultType="int">
+        select count(*) from booking
+        where projectId = #{projectId} and mid = #{mid}
+          and weddingDate = #{weddingDate} and timeSlot = #{timeSlot}
+          and status not in ('rejected','cancelled')
+    </select>
+
+    <select id="countAccepted" resultType="int">
+        select count(*) from booking where projectId = #{projectId} and status in ('accepted','done')
+    </select>
+</mapper>

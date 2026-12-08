@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.ProjectMerchantMapper">
+
+    <insert id="add">
+        insert into project_merchant(projectId, mid) values(#{projectId}, #{mid})
+    </insert>
+
+    <delete id="remove">
+        delete from project_merchant where projectId = #{projectId} and mid = #{mid}
+    </delete>
+
+    <!-- 项目内商家列表：带出商家名、分类、报价、状态 -->
+    <select id="findByProject" resultType="java.util.Map">
+        select pm.id, pm.mid, m.name as merchantName, m.category, m.price, m.status,
+               m.image, m.intro
+        from project_merchant pm left join merchant m on pm.mid = m.mid
+        where pm.projectId = #{projectId}
+        order by pm.addTime
+    </select>
+
+    <select id="exists" resultType="int">
+        select count(*) from project_merchant where projectId = #{projectId} and mid = #{mid}
+    </select>
+</mapper>

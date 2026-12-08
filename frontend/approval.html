@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 服务商授权审批</title>
+    <style>
+        /* ========== 审批页 · 沿用婚礼主题配色 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1060px;margin:0 auto;}
+        header{
+            background:linear-gradient(120deg,#B76E79 0%,#9C5A66 100%);
+            color:#fff;padding:24px 30px;border-radius:14px;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);
+            display:flex;justify-content:space-between;align-items:center;
+        }
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;letter-spacing:1px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;margin-right:16px;}
+        .tip{margin:18px 0;padding:14px 18px;background:#FBF4EE;border-left:3px solid #D4AF7A;
+            border-radius:6px;font-size:13px;color:#8B7B75;line-height:1.8;}
+
+        /* 审批表格 */
+        table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);margin-top:8px;}
+        th{background:#F7EDE7;color:#9C5A66;font-size:13px;text-align:left;padding:14px 16px;letter-spacing:1px;}
+        td{padding:14px 16px;font-size:13px;border-top:1px solid #F3EAE4;}
+        tr:hover td{background:#FFFCFA;}
+        .st{display:inline-block;font-size:11px;padding:4px 10px;border-radius:10px;}
+        .st-pending{background:#FDF0E0;color:#B9843A;}
+        .st-approved{background:#E8F3EA;color:#4F8A5B;}
+        .st-rejected{background:#F0EDEA;color:#9B8B85;}
+        .btn{padding:7px 14px;border:none;border-radius:6px;font-size:12px;cursor:pointer;color:#fff;}
+        .btn-pass{background:#B76E79;} .btn-pass:hover{background:#9C5A66;}
+        .btn-reject{background:#B0A5A0;} .btn-reject:hover{background:#948781;}
+        .empty{text-align:center;color:#A89A94;padding:50px;background:#fff;border-radius:12px;
+            border:1px dashed #E8DCD5;margin-top:8px;}
+        .deny{max-width:600px;margin:80px auto;background:#fff;padding:40px;border-radius:14px;
+            text-align:center;box-shadow:0 12px 40px rgba(160,90,100,.12);}
+        .deny h2{color:#9C5A66;font-size:20px;margin-bottom:14px;}
+        .deny a{color:#B76E79;font-size:13px;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 服务商授权审批</h1>
+                <p>审核服务商入驻申请 · 通过后账号正式生效</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">婚礼策划师</span>
+                <a href="main.html">← 返回资源库</a>
+                <a href="booking.html">预约审批</a>
+                <a href="dashboard.html">数据看板</a>
+            </div>
+        </header>
+
+        <div class="tip">
+            审核规则：只有通过的服务商账号才会写入正式用户表（角色 provider），未通过或审核中的账号无法登录。
+            通过后服务商可使用申请时的账号密码登录。
+        </div>
+        <div id="div_list"></div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){
+        alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat");
+        return Promise.reject(error);
+    }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+
+// 初始化：未登录回登录页；非策划师显示无权限页；策划师加载申请列表
+async function init(){
+    if(!account){
+        alert("请先登录策划师账号");
+        location.href = "login.html";
+        return;
+    }
+    let roleRes = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    let role = String(roleRes.data).trim();
+    if(role !== "planner"){
+        document.querySelector("#div_list").innerHTML =
+            '<div class="deny"><h2>无权限访问</h2>'+
+            '<p>只有婚礼策划师可以审批服务商授权申请。</p><br>'+
+            '<a href="main.html">返回资源库 →</a></div>';
+        document.querySelector("#roleBadge").textContent = "非策划师账号";
+        return;
+    }
+    await loadList();
+}
+
+// 加载申请列表：调用 /apply/list，operator 传当前策划师账号（后端会再校验一次权限）
+async function loadList(){
+    let res = await axios.get(API_BASE+"/apply/list",{params:{operator:account}});
+    let arr = res.data;
+    if(!arr || arr.length === 0){
+        document.querySelector("#div_list").innerHTML =
+            '<div class="empty">暂无服务商授权申请</div>';
+        return;
+    }
+    let html = '<table><tr><th>申请账号</th><th>服务商名称</th><th>服务分类</th>'+
+               '<th>联系电话</th><th>申请时间</th><th>状态</th><th>操作</th></tr>';
+    for(let a of arr){
+        let cls = a.status==="pending" ? "st-pending" : (a.status==="approved" ? "st-approved" : "st-rejected");
+        let label = a.status==="pending" ? "待审批" : (a.status==="approved" ? "已通过" : "已驳回");
+        html += '<tr>'+
+            '<td><b>'+a.account+'</b></td>'+
+            '<td>'+a.company+'</td>'+
+            '<td>'+a.category+'</td>'+
+            '<td>'+a.phone+'</td>'+
+            '<td>'+String(a.applyTime||"").substring(0,16)+'</td>'+
+            '<td><span class="st '+cls+'">'+label+'</span></td>';
+        // 只有待审批的申请才出现通过/驳回按钮
+        if(a.status === "pending"){
+            html += '<td>'+
+                '<button class="btn btn-pass" onclick="doApprove(\''+a.account+'\')">通过</button> '+
+                '<button class="btn btn-reject" onclick="doReject(\''+a.account+'\')">驳回</button>'+
+                '</td>';
+        }else{
+            html += '<td>—</td>';
+        }
+        html += '</tr>';
+    }
+    html += '</table>';
+    document.querySelector("#div_list").innerHTML = html;
+}
+
+// 通过申请：后端把申请账号写入 userInfo（role=provider）
+async function doApprove(applyAccount){
+    if(!confirm("确认通过服务商 "+applyAccount+" 的授权申请吗？\n通过后该账号即可登录平台。")) return;
+    let res = await axios.get(API_BASE+"/apply/approve",{
+        params:{account:applyAccount, operator:account}
+    });
+    let r = String(res.data).trim();
+    if(r === "true"){
+        alert("审批通过，服务商账号已生效");
+    }else if(r === "noauth"){
+        alert("无权限：仅婚礼策划师可审批");
+    }else if(r === "duplicate"){
+        alert("该账号已是正式用户，无需重复通过");
+    }else{
+        alert("操作失败：该申请不存在或已被处理");
+    }
+    loadList();
+}
+
+// 驳回申请：不写入正式用户表，服务商仍无法登录
+async function doReject(applyAccount){
+    if(!confirm("确认驳回服务商 "+applyAccount+" 的申请吗？")) return;
+    let res = await axios.get(API_BASE+"/apply/reject",{
+        params:{account:applyAccount, operator:account}
+    });
+    let r = String(res.data).trim();
+    if(r === "true"){
+        alert("已驳回该申请");
+    }else{
+        alert("操作失败：该申请不存在或已被处理");
+    }
+    loadList();
+}
+
+init();
+</script>
+</body>
+</html>

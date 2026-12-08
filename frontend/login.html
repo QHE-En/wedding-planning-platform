@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼企划平台 - 登录</title>
+    <style>
+        /* ========== 登录页 · 婚礼主题视觉 ==========
+           香槟米白背景 + 玫瑰金请柬式卡片，区别于大作业的蓝紫学术风 */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+            min-height:100vh;display:flex;justify-content:center;
+            /* 只锁横向，纵向可滚动；去掉 align-items:center 避免超高时顶部被裁 */
+            padding:32px 16px;overflow-x:hidden;overflow-y:auto;
+            /* 柔和的香槟玫瑰渐变背景 */
+            background:linear-gradient(135deg,#fdf8f5 0%,#f9ece6 50%,#f4ddd8 100%);
+            position:relative;
+        }
+        /* 背景装饰：半透明圆形光斑，模拟婚礼现场柔光 */
+        body::before,body::after{
+            content:"";position:absolute;border-radius:50%;opacity:.35;
+        }
+        body::before{width:420px;height:420px;background:#f6d9d2;top:-140px;left:-120px;}
+        body::after{width:360px;height:360px;background:#efe0c9;bottom:-120px;right:-100px;}
+        .card{
+            /* margin:auto：内容少时居中，内容多时可正常滚动到底 */
+            width:400px;max-width:100%;padding:44px 40px;margin:auto;position:relative;z-index:1;
+            background:rgba(255,255,255,.96);border-radius:18px;
+            box-shadow:0 20px 60px rgba(160,90,100,.15);
+            border:1px solid rgba(212,175,122,.35);
+        }
+        /* 品牌区：玫瑰金菱形分隔 + 中英文标题 */
+        .brand{text-align:center;margin-bottom:8px;}
+        .brand .mark{font-size:30px;color:#D4AF7A;letter-spacing:6px;}
+        .brand h1{font-size:28px;color:#9C5A66;letter-spacing:4px;margin:8px 0 4px;font-weight:600;}
+        .brand .en{font-size:11px;color:#B9A79A;letter-spacing:2px;text-transform:uppercase;}
+        .brand .slogan{font-size:13px;color:#8B7B75;margin-top:14px;line-height:1.7;}
+        /* 一条香槟金细分割线，模拟请柬烫金 */
+        .divider{height:1px;background:linear-gradient(90deg,transparent,#D4AF7A,transparent);margin:24px 0;}
+        .field{margin-bottom:18px;}
+        .field label{display:block;color:#7A6A64;font-size:13px;margin-bottom:8px;letter-spacing:1px;}
+        .field input{
+            width:100%;height:44px;padding:0 14px;font-size:14px;color:#4A3C3C;
+            border:1px solid #E8DCD5;border-radius:8px;background:#FFFCFA;
+            transition:border-color .2s,box-shadow .2s;
+        }
+        .field input:focus{
+            outline:none;border-color:#C9909A;
+            box-shadow:0 0 0 3px rgba(183,110,121,.12);
+        }
+        #btn_login{
+            width:100%;height:46px;margin-top:8px;
+            background:linear-gradient(135deg,#B76E79,#9C5A66);
+            color:#fff;border:none;border-radius:8px;
+            font-size:15px;letter-spacing:4px;cursor:pointer;
+            transition:opacity .2s,transform .1s;
+        }
+        #btn_login:hover{opacity:.9;}
+        #btn_login:active{transform:scale(.99);}
+        .links{text-align:center;margin-top:18px;}
+        .links a{color:#B76E79;font-size:13px;text-decoration:none;}
+        .links a:hover{text-decoration:underline;}
+        /* 演示账号提示：香槟底色小卡 */
+        .tip{
+            margin-top:22px;padding:14px 16px;background:#FBF4EE;
+            border-left:3px solid #D4AF7A;border-radius:4px;
+            font-size:12px;color:#8B7B75;line-height:1.9;
+        }
+        .tip b{color:#9C5A66;}
+        .tip a{color:#B76E79;text-decoration:none;}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <!-- 品牌区 -->
+        <div class="brand">
+            <div class="mark">◆</div>
+            <h1>禧 联 云</h1>
+            <div class="en">Wedding Planning & Resource Platform</div>
+            <div class="slogan">一站式婚礼企划与资源协同<br>让每一场婚礼，都如期绽放</div>
+        </div>
+        <div class="divider"></div>
+        <div class="field">
+            <label for="txt_account">账号</label>
+            <input type="text" id="txt_account" placeholder="请输入账号">
+        </div>
+        <div class="field">
+            <label for="txt_password">密码</label>
+            <input type="password" id="txt_password" placeholder="请输入密码">
+        </div>
+        <button id="btn_login">登 录</button>
+        <div class="links"><a href="register.html">还没有账号？立即注册 →</a></div>
+        <!-- 演示账号：婚礼业务角色 -->
+        <div class="tip">
+            <b>管理员</b> admin / 123456（商家审核、黑名单、用户管理、日志）<br>
+            <b>普通用户</b> xiaomei / planner / 123456（婚礼项目、邀约、预算）<br>
+            <b>入驻商家</b> meilian / 123456（接单、休息日、档期日历）<br>
+            忘记密码可<a href="forgot.html">在此重置</a>；服务商入驻申请可<a href="apply.html">查询进度</a>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+// 请求错误拦截：后端没启动时明确提示
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){
+        alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat");
+        return Promise.reject(error);
+    }
+);
+
+// ========== 登录交互 ==========
+// 账号密码 → /user/login → 成功存账号到 localStorage → 跳商家资源库
+let txt_account=document.querySelector("#txt_account");
+let txt_password=document.querySelector("#txt_password");
+let btn_login=document.querySelector("#btn_login");
+btn_login.onclick=async function(){
+    let obj=await axios.get(API_BASE+"/user/login",{
+        params:{account:txt_account.value.trim(),password:txt_password.value.trim()}
+    });
+    // 登录结果：ok 成功 / wrong 密码错 / failcount 连续错5次被锁 / locked 已锁定
+    let r = String(obj.data).trim();
+    if(r==="ok"){
+        localStorage.setItem("currentAccount",txt_account.value.trim());
+        location.href="main.html";
+    }else if(r==="wrong"){
+        alert("账号或密码错误，请重新输入");
+    }else if(r==="failcount"){
+        alert("连续输错 5 次，账号已临时锁定，请联系管理员或通过忘记密码重置");
+    }else if(r==="locked"){
+        alert("账号已被禁用或锁定，请联系平台管理员");
+    }else{
+        alert("登录失败："+r);
+    }
+};
+// 回车登录
+document.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ btn_login.click(); }
+});
+</script>
+</body>
+</html>

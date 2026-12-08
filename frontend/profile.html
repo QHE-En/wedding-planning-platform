@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 个人中心</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1000px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);}
+        header h1{font-size:21px;letter-spacing:2px;}
+        .nav-links{display:flex;gap:16px;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .grid{display:flex;gap:20px;margin-top:20px;flex-wrap:wrap;}
+        .panel{flex:1;min-width:320px;background:#fff;border:1px solid #F0E4DC;border-radius:12px;
+            padding:24px;box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .panel h3{font-size:16px;color:#9C5A66;margin-bottom:18px;}
+        label{display:block;font-size:13px;color:#7A6A64;margin:14px 0 8px;}
+        input{width:100%;height:40px;padding:0 12px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:14px;background:#FFFCFA;color:#4A3C3C;}
+        .btn{padding:9px 20px;background:#B76E79;color:#fff;border:none;border-radius:7px;
+            font-size:13px;cursor:pointer;margin-top:18px;}
+        .btn:hover{background:#9C5A66;}
+        .fav{display:flex;justify-content:space-between;align-items:center;padding:12px 0;
+            border-bottom:1px solid #F3EAE4;font-size:13px;}
+        .fav:last-child{border-bottom:none;}
+        .mini{padding:5px 12px;background:#F7EDE7;color:#9C5A66;border:none;border-radius:6px;
+            font-size:12px;cursor:pointer;}
+        .empty{color:#A89A94;font-size:13px;padding:20px 0;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <h1>禧联云 · 个人中心</h1>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="main.html">资源库</a>
+                <a href="team.html">挑团队</a>
+                <a href="project.html">婚礼项目</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="grid">
+            <div class="panel">
+                <h3>个人资料</h3>
+                <label>账号（不可修改）</label><input id="txt_account" disabled>
+                <label>昵称</label><input id="txt_nickname">
+                <label>联系手机号</label><input id="txt_phone">
+                <button class="btn" id="btn_profile">保存资料</button>
+
+                <h3 style="margin-top:32px;">修改密码</h3>
+                <label>旧密码</label><input type="password" id="txt_old">
+                <label>新密码</label><input type="password" id="txt_new">
+                <button class="btn" id="btn_pwd">修改密码</button>
+            </div>
+
+            <div class="panel">
+                <h3>我的收藏</h3>
+                <div id="favList"></div>
+            </div>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+let account = localStorage.getItem("currentAccount") || "";
+
+async function loadProfile(){
+    let res = await axios.get(API_BASE+"/user/profile",{params:{account:account}});
+    let u = res.data;
+    document.querySelector("#txt_account").value = u.account || account;
+    document.querySelector("#txt_nickname").value = u.nickname || "";
+    document.querySelector("#txt_phone").value = u.phone || "";
+}
+
+async function loadFavorites(){
+    let res = await axios.get(API_BASE+"/plan/myList",{params:{account:account}});
+    let arr = res.data || [];
+    if(arr.length===0){ document.querySelector("#favList").innerHTML='<div class="empty">还没有收藏商家，去资源库挑一家吧</div>'; return; }
+    let html="";
+    for(let f of arr){
+        html += '<div class="fav"><span>'+(f.mid||'')+' · '+(f.name||f.mid||'')+'</span>'+
+                '<button class="mini" onclick="removeFav(\''+f.mid+'\')">取消收藏</button></div>';
+    }
+    document.querySelector("#favList").innerHTML=html;
+}
+async function removeFav(mid){
+    await axios.get(API_BASE+"/plan/remove",{params:{account:account,mid:mid}});
+    loadFavorites();
+}
+
+document.querySelector("#btn_profile").onclick = async function(){
+    let r = String((await axios.get(API_BASE+"/user/updateProfile",{params:{
+        account:account,
+        nickname:document.querySelector("#txt_nickname").value.trim(),
+        phone:document.querySelector("#txt_phone").value.trim()
+    }})).data).trim();
+    alert(r==="ok" ? "资料已保存" : "保存失败");
+};
+document.querySelector("#btn_pwd").onclick = async function(){
+    let r = String((await axios.get(API_BASE+"/user/changePassword",{params:{
+        account:account,
+        oldPwd:document.querySelector("#txt_old").value.trim(),
+        newPwd:document.querySelector("#txt_new").value.trim()
+    }})).data).trim();
+    if(r==="ok"){ alert("密码修改成功，请重新登录"); localStorage.removeItem("currentAccount"); location.href="login.html"; }
+    else if(r==="wrongold"){ alert("旧密码不正确"); }
+    else{ alert("修改失败："+r); }
+};
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let r = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    let role = String(r.data).trim();
+    document.querySelector("#roleBadge").textContent =
+        role==="admin"?"系统管理员":(role==="merchant"?"入驻商家":"普通用户");
+    loadProfile(); loadFavorites();
+}
+init();
+</script>
+</body>
+</html>

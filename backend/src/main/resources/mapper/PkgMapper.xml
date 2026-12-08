@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.PkgMapper">
+
+    <!-- 上架套餐：用 CASE 给档次排序，经济在前尊享在后 -->
+    <select id="findAll" resultType="com.hq.entity.Pkg">
+        select id, name, category, image, originalPrice, packagePrice, feature, status
+        from package
+        where status = 'on'
+        order by case category when '经济' then 1 when '精选' then 2 when '尊享' then 3 else 9 end, id
+    </select>
+
+    <select id="findById" resultType="com.hq.entity.Pkg">
+        select id, name, category, image, originalPrice, packagePrice, feature, status
+        from package where id = #{id}
+    </select>
+
+    <!-- 套餐明细：带出服务商名称，让"包含哪些服务"看得懂 -->
+    <select id="findItems" resultType="java.util.Map">
+        select i.id, i.packageId, i.mid, i.category, i.itemName, i.singlePrice,
+               m.name as merchantName
+        from package_item i left join merchant m on i.mid = m.mid
+        where i.packageId = #{packageId}
+        order by i.id
+    </select>
+
+    <!-- 单买合计：前端展示"原价"时以明细实时求和为准，避免和套餐表不一致 -->
+    <select id="sumSinglePrice" resultType="double">
+        select ifnull(sum(singlePrice), 0) from package_item where packageId = #{packageId}
+    </select>
+</mapper>

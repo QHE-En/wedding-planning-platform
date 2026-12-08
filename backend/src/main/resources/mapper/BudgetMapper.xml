@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.BudgetMapper">
+
+    <!-- ============ 预算总表 ============ -->
+    <insert id="addBudget" parameterType="com.hq.entity.Budget">
+        insert into budget(projectId,totalAmount) values(#{projectId},#{totalAmount})
+    </insert>
+
+    <select id="findBudgetByProject" resultType="com.hq.entity.Budget">
+        select id,projectId,totalAmount,createTime from budget where projectId = #{projectId}
+    </select>
+
+    <select id="findBudgetById" resultType="com.hq.entity.Budget">
+        select id,projectId,totalAmount,createTime from budget where id = #{id}
+    </select>
+
+    <update id="updateBudgetTotal">
+        update budget set totalAmount = #{amount} where id = #{id}
+    </update>
+
+    <!-- 归属校验：通过项目反查归属人 -->
+    <select id="belongsToUser" resultType="int">
+        select count(*) from budget t join wedding_project p on t.projectId = p.id
+        where t.id = #{budgetId} and p.account = #{account}
+    </select>
+
+    <!-- ============ 预算分项 ============ -->
+    <insert id="addItem" parameterType="com.hq.entity.BudgetItem">
+        insert into budget_item(budgetId,name,estimated) values(#{budgetId},#{name},#{estimated})
+    </insert>
+
+    <select id="findItems" resultType="com.hq.entity.BudgetItem">
+        select id,budgetId,name,estimated from budget_item where budgetId = #{budgetId} order by id
+    </select>
+
+    <update id="updateItem">
+        update budget_item set name = #{name}, estimated = #{estimated} where id = #{id}
+    </update>
+
+    <delete id="deleteItem">
+        delete from budget_item where id = #{id}
+    </delete>
+
+    <!-- ============ 支出记录 ============ -->
+    <insert id="addExpense" parameterType="com.hq.entity.Expense">
+        insert into expense(budgetId,name,amount,payStatus) values(#{budgetId},#{name},#{amount},#{payStatus})
+    </insert>
+
+    <select id="findExpenses" resultType="com.hq.entity.Expense">
+        select id,budgetId,name,amount,payStatus,createTime
+        from expense where budgetId = #{budgetId} order by createTime desc
+    </select>
+
+    <update id="updateExpense">
+        update expense set name = #{name}, amount = #{amount}, payStatus = #{payStatus} where id = #{id}
+    </update>
+
+    <delete id="deleteExpense">
+        delete from expense where id = #{id}
+    </delete>
+
+    <!-- ============ 统计 ============ -->
+    <select id="sumEstimated" resultType="double">
+        select ifnull(sum(estimated),0) from budget_item where budgetId = #{budgetId}
+    </select>
+
+    <select id="sumExpense" resultType="double">
+        select ifnull(sum(amount),0) from expense where budgetId = #{budgetId}
+    </select>
+
+    <!-- 概览：用子查询避免 only_full_group_by 报错 -->
+    <select id="overview" resultType="java.util.Map">
+        select t.id as budgetId,
+               (select name from wedding_project p where p.id = t.projectId) as projectName,
+               t.totalAmount,
+               (select ifnull(sum(estimated),0) from budget_item i where i.budgetId = t.id) as estimatedSum,
+               (select ifnull(sum(amount),0) from expense e where e.budgetId = t.id) as expenseSum
+        from budget t where t.id = #{budgetId}
+    </select>
+</mapper>

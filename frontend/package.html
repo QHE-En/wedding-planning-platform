@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼全包套餐</title>
+    <style>
+        /* ========== 套餐页 · 婚礼主题视觉 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1180px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .intro{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:20px 24px;margin:20px 0;
+            font-size:13px;color:#7A6A64;line-height:1.8;}
+        .intro b{color:#9C5A66;}
+        .cards{display:flex;gap:20px;flex-wrap:wrap;}
+        .card{flex:1;min-width:300px;background:#fff;border:1px solid #F0E4DC;border-radius:14px;
+            padding:26px;box-shadow:0 4px 16px rgba(160,90,100,.08);position:relative;
+            display:flex;flex-direction:column;}
+        .card.hot{border:2px solid #D4AF7A;}
+        .ribbon{position:absolute;top:-1px;right:20px;background:#D4AF7A;color:#fff;
+            font-size:11px;padding:5px 14px;border-radius:0 0 8px 8px;}
+        .icon{font-size:38px;margin-bottom:10px;}
+        .tier{display:inline-block;font-size:11px;padding:4px 10px;border-radius:10px;
+            background:#F7EDE7;color:#9C5A66;align-self:flex-start;}
+        .card h3{font-size:19px;color:#4A3C3C;margin:12px 0 8px;}
+        .feature{font-size:13px;color:#7A6A64;line-height:1.7;min-height:44px;}
+        .prices{display:flex;align-items:baseline;gap:12px;margin:16px 0;}
+        .orig{font-size:13px;color:#B0A5A0;text-decoration:line-through;}
+        .now{font-size:28px;color:#9C5A66;}
+        .save{font-size:12px;color:#4F8A5B;background:#E8F3EA;padding:4px 10px;border-radius:10px;}
+        .discount{font-size:12px;color:#B9843A;background:#FDF0E0;padding:4px 10px;border-radius:10px;}
+        .btn{padding:10px 18px;background:#B76E79;color:#fff;border:none;border-radius:7px;
+            font-size:13px;cursor:pointer;margin-top:auto;}
+        .btn:hover{background:#9C5A66;}
+        .detail{margin-top:20px;background:#fff;border:1px solid #F0E4DC;border-radius:14px;
+            padding:24px;box-shadow:0 4px 16px rgba(160,90,100,.08);display:none;}
+        .detail h3{font-size:17px;color:#9C5A66;margin-bottom:6px;}
+        .detail .sub{font-size:12px;color:#9B8B85;margin-bottom:16px;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#F7EDE7;color:#9C5A66;font-size:13px;text-align:left;padding:12px 14px;}
+        td{padding:12px 14px;font-size:13px;border-top:1px solid #F3EAE4;}
+        .total-row{background:#FBF5F0;font-weight:500;color:#9C5A66;}
+        .money{color:#9C5A66;}
+        .saved-cell{color:#4F8A5B;}
+        .close{float:right;background:none;border:none;color:#9B8B85;font-size:18px;cursor:pointer;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 婚礼全包套餐</h1>
+                <p>策划 + 司仪 + 摄影 + 婚车一次配齐，点开看逐项对比，明明白白省多少</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="main.html">资源库</a>
+                <a href="team.html">挑团队</a>
+                <a href="guide.html">筹备指南</a>
+                <a href="plan.html">婚礼方案</a>
+                <a href="budget.html">预算概览</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="intro">套餐把婚礼常用的服务打包在一起。<b>点「查看明细对比」</b>可以看到每一项单独买多少钱、套餐里折算下来多少钱，最后一行汇总原价、套餐价和省下的金额。所有价格实时从明细计算，不会和数字对不上。</div>
+
+        <div class="cards" id="cards"></div>
+
+        <div class="detail" id="detailBox">
+            <button class="close" onclick="document.getElementById('detailBox').style.display='none'">×</button>
+            <h3 id="detailTitle">套餐明细对比</h3>
+            <div class="sub" id="detailSub"></div>
+            <div id="detailTable"></div>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+let pkgs = [];
+
+function money(n){ return "¥" + Number(n).toLocaleString("zh-CN"); }
+
+function renderCards(){
+    let html = "";
+    for(let p of pkgs){
+        html += '<div class="card'+(p.category==="精选"?' hot':'')+'">';
+        if(p.category==="精选"){ html += '<div class="ribbon">推荐</div>'; }
+        html += '<div class="icon">'+p.image+'</div><span class="tier">'+p.category+'</span>';
+        html += '<h3>'+p.name+'</h3>';
+        html += '<div class="feature">'+p.feature+'</div>';
+        html += '<div class="prices"><span class="orig">单买 '+money(p.originalPrice)+'</span>'+
+                '<span class="now">'+money(p.packagePrice)+'</span></div>';
+        html += '<div><span class="save">立省 '+money(p.saved)+'</span> '+
+                '<span class="discount">'+p.discount+' 折</span> '+
+                '<span style="font-size:12px;color:#9B8B85;">含 '+p.itemCount+' 项服务</span></div>';
+        html += '<button class="btn" onclick="showDetail('+p.id+')">查看明细对比 →</button>';
+        html += '</div>';
+    }
+    document.querySelector("#cards").innerHTML = html;
+}
+
+// 展开套餐明细对比表
+async function showDetail(id){
+    let res = await axios.get(API_BASE+"/pkg/detail",{params:{id:id}});
+    let d = res.data;
+    if(!d){ alert("套餐不存在"); return; }
+    document.querySelector("#detailTitle").textContent = d.name + " · 明细对比";
+    document.querySelector("#detailSub").textContent =
+        "共 " + d.items.length + " 项服务，单买合计 " + money(d.originalPrice) +
+        "，套餐价 " + money(d.packagePrice) + "，" + d.discount + " 折";
+
+    let html = '<table><tr><th>服务项目</th><th>服务商</th><th>分类</th><th>单买价</th><th>套餐内折算</th><th>单项省</th></tr>';
+    // 单项折算价：按比例分摊，让每行对比直观（前端展示用，不改变总价）
+    let ratio = d.originalPrice > 0 ? d.packagePrice / d.originalPrice : 1;
+    let sumSaved = 0;
+    for(let it of d.items){
+        let share = Math.round(it.singlePrice * ratio * 100) / 100;
+        let oneSave = Math.round((it.singlePrice - share) * 100) / 100;
+        sumSaved += oneSave;
+        html += '<tr><td>'+it.itemName+'</td><td>'+(it.merchantName||it.mid)+'</td>'+
+                '<td>'+it.category+'</td><td>'+money(it.singlePrice)+'</td>'+
+                '<td class="money">'+money(share)+'</td><td class="saved-cell">'+money(oneSave)+'</td></tr>';
+    }
+    html += '<tr class="total-row"><td colspan="3">合计</td><td>'+money(d.originalPrice)+'</td>'+
+            '<td class="money">'+money(d.packagePrice)+'</td>'+
+            '<td class="saved-cell">'+money(d.saved)+'</td></tr>';
+    html += '</table>';
+    document.querySelector("#detailTable").innerHTML = html;
+    document.querySelector("#detailBox").style.display = "block";
+    document.querySelector("#detailBox").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let res = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    let role = String(res.data).trim();
+    document.querySelector("#roleBadge").textContent =
+        role==="planner"?"婚礼策划师":(role==="merchant"?"入驻商家":"新人用户");
+    let p = await axios.get(API_BASE+"/pkg/list");
+    pkgs = p.data || [];
+    renderCards();
+}
+init();
+</script>
+</body>
+</html>

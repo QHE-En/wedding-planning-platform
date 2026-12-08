@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Spring 父容器配置：照搬大作业的写法，负责 Service / Mapper / 数据源 / 事务 -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xsi:schemaLocation="
+       http://www.springframework.org/schema/beans
+       https://www.springframework.org/schema/beans/spring-beans.xsd
+       http://www.springframework.org/schema/context
+       https://www.springframework.org/schema/context/spring-context.xsd
+       http://www.springframework.org/schema/tx
+       https://www.springframework.org/schema/tx/spring-tx.xsd">
+
+    <!-- 组件扫描：扫描 com.hq 包下所有 @Service/@Component 等注解类 -->
+    <!-- 但排除 Controller：Controller 由 SpringMVC 子容器管理，避免重复创建 Bean -->
+    <context:component-scan base-package="com.hq">
+        <context:exclude-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.web.bind.annotation.RestController"/>
+    </context:component-scan>
+
+    <!-- 数据源：DriverManagerDataSource 是最简单的连接池（学习用） -->
+    <!-- url 中的 hq 是数据库名；characterEncoding=utf8 防止中文乱码；serverTimezone 指定时区 -->
+    <bean id="dataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+        <property name="driverClassName" value="com.mysql.cj.jdbc.Driver"/>
+        <property name="url" value="jdbc:mysql://localhost:3306/hq?useUnicode=true&amp;characterEncoding=utf8&amp;serverTimezone=Asia/Shanghai"/>
+        <property name="username" value="root"/>
+        <!-- 公开仓库已脱敏：本地运行前请改成你自己 MySQL 的密码 -->
+        <property name="password" value="YOUR_MYSQL_PASSWORD"/>
+    </bean>
+
+    <!-- MyBatis 的 SqlSessionFactory：组装数据源 + mapper XML 位置 + 实体别名包 -->
+    <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <!-- classpath:mapper/*.xml 指向 src/main/resources/mapper 下的 XML -->
+        <property name="mapperLocations" value="classpath:mapper/*.xml"/>
+        <!-- 配了别名包后，XML 里可直接写 Merchant 而不用写全类名 -->
+        <property name="typeAliasesPackage" value="com.hq.entity"/>
+    </bean>
+
+    <!-- Mapper 扫描器：自动为 com.hq.mapper 下的接口生成实现类（动态代理） -->
+    <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
+        <property name="basePackage" value="com.hq.mapper"/>
+        <property name="sqlSessionFactoryBeanName" value="sqlSessionFactory"/>
+    </bean>
+
+    <!-- 事务管理器：基于 JDBC 的事务，配合 @Transactional 注解使用 -->
+    <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- 开启注解事务：Service 方法上写 @Transactional 就会自动开启/提交事务 -->
+    <tx:annotation-driven transaction-manager="transactionManager"/>
+</beans>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼预算概览</title>
+    <style>
+        /* ========== 婚礼预算概览 · 婚礼主题视觉 ==========
+           按服务分类展示预算占比，是真正的婚礼筹备预算规划视图 */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1080px;margin:0 auto;}
+        header{
+            background:linear-gradient(120deg,#8C6A8E 0%,#6E5075 100%);
+            color:#fff;padding:26px 32px;border-radius:14px;
+            box-shadow:0 8px 24px rgba(110,80,117,.18);
+            display:flex;justify-content:space-between;align-items:center;
+        }
+        header h1{font-size:23px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;letter-spacing:1px;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;opacity:.92;}
+        .nav-links a:hover{text-decoration:underline;}
+
+        /* 总预算大卡 */
+        .hero{background:#fff;border:1px solid #F0E4DC;border-radius:14px;
+              padding:28px 32px;margin:24px 0;display:flex;justify-content:space-between;
+              align-items:center;box-shadow:0 4px 16px rgba(160,90,100,.06);}
+        .hero .label{font-size:13px;color:#9B8B85;letter-spacing:2px;}
+        .hero .big{font-size:42px;color:#9C5A66;font-weight:600;margin-top:6px;}
+        .hero .note{font-size:12px;color:#B0A5A0;margin-top:8px;}
+        .hero .right{text-align:right;}
+        .hero .suggest{display:inline-block;background:#FBF4EE;border-left:3px solid #D4AF7A;
+                       padding:10px 16px;border-radius:4px;font-size:12px;color:#8B7B75;line-height:1.8;}
+
+        /* 四个统计小卡 */
+        .cards{display:flex;gap:14px;margin-bottom:24px;flex-wrap:wrap;}
+        .card{flex:1;min-width:160px;background:#fff;border:1px solid #F0E4DC;border-radius:10px;
+              padding:18px;text-align:center;}
+        .card .k{font-size:12px;color:#9B8B85;letter-spacing:1px;}
+        .card .v{font-size:24px;margin-top:8px;font-weight:600;color:#9C5A66;}
+        .card .v.gold{color:#C69B5A;}
+
+        /* 分类预算占比区 */
+        .section{background:#fff;border:1px solid #F0E4DC;border-radius:14px;
+                 padding:26px 30px;margin-bottom:24px;box-shadow:0 4px 16px rgba(160,90,100,.06);}
+        .section h3{font-size:17px;color:#9C5A66;margin-bottom:20px;letter-spacing:1px;}
+        .catrow{margin-bottom:18px;}
+        .catrow .head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px;}
+        .catrow .head .name{color:#5C4C4C;font-weight:600;}
+        .catrow .head .val{color:#8B7B75;}
+        .catrow .head .val b{color:#C0392B;}
+        /* 占比条：宽度由 JS 按预算比例设置 */
+        .bar{height:14px;background:#F5EEE9;border-radius:8px;overflow:hidden;}
+        .bar .fill{height:100%;border-radius:8px;transition:width .5s;}
+        /* 每种分类一个颜色，玫瑰/香槟/紫/金交替 */
+        .fill.c0{background:linear-gradient(90deg,#B76E79,#D9909A);}
+        .fill.c1{background:linear-gradient(90deg,#C69B5A,#E0BC86);}
+        .fill.c2{background:linear-gradient(90deg,#8C6A8E,#B08CB2);}
+        .fill.c3{background:linear-gradient(90deg,#7FA08A,#A3C0AE);}
+
+        /* 明细表 */
+        table{width:100%;border-collapse:collapse;}
+        th{background:#FBF1EC;color:#9C5A66;padding:12px;text-align:left;font-size:13px;letter-spacing:1px;}
+        td{padding:11px 12px;border-bottom:1px solid #F5EEE9;font-size:13px;}
+        tr:last-child td{border-bottom:none;}
+        .price{color:#C0392B;font-weight:600;}
+        .st{font-size:11px;padding:3px 9px;border-radius:10px;background:#E8F3EA;color:#4F8A5B;}
+        .st.full{background:#FDF0E0;color:#B9843A;}
+        .st.pause{background:#F0EDEA;color:#9B8B85;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 婚礼预算概览</h1>
+                <p>服务分类预算分析 · 让每一笔婚礼开支都清晰可控</p>
+            </div>
+            <div class="nav-links">
+                <a href="main.html">← 返回服务商资源库</a>
+                <a href="team.html">挑团队</a>
+                <a href="login.html">退出系统</a>
+            </div>
+        </header>
+
+        <!-- 总预算大卡 -->
+        <div class="hero">
+            <div>
+                <div class="label">婚礼预算合计</div>
+                <div class="big" id="totalPrice">-</div>
+                <div class="note">基于资源库内全部服务商报价汇总</div>
+            </div>
+            <div class="right">
+                <div class="suggest">💡 规划建议<br>预留总价 10% 作为机动预算<br>优先锁定婚宴酒店与摄影档期</div>
+            </div>
+        </div>
+
+        <!-- 统计小卡 -->
+        <div class="cards">
+            <div class="card"><div class="k">服务商总数</div><div class="v" id="totalCount">-</div></div>
+            <div class="card"><div class="k">已合作</div><div class="v" id="bookableCount">-</div></div>
+            <div class="card"><div class="k">待审核</div><div class="v gold" id="fullCount">-</div></div>
+            <div class="card"><div class="k">平均报价</div><div class="v" id="avgPrice">-</div></div>
+        </div>
+
+        <!-- 分类预算占比 -->
+        <div class="section">
+            <h3>各类服务预算占比</h3>
+            <div id="div_categories"></div>
+        </div>
+
+        <!-- 报价明细 -->
+        <div class="section">
+            <h3>服务商报价明细</h3>
+            <table>
+                <thead><tr><th>编号</th><th>服务分类</th><th>服务商</th><th>报价</th><th>档期状态</th></tr></thead>
+                <tbody id="div_list"></tbody>
+            </table>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){
+        alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat");
+        return Promise.reject(error);
+    }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+
+    // 总览统计
+    let res = await axios.get(API_BASE+"/merchant/getBudgetStats");
+    let s = res.data;
+    document.querySelector("#totalPrice").textContent = "¥"+s.totalPrice;
+    document.querySelector("#totalCount").textContent = s.totalCount;
+    document.querySelector("#bookableCount").textContent = s.bookableCount;
+    document.querySelector("#fullCount").textContent = s.fullCount;
+    document.querySelector("#avgPrice").textContent = "¥"+s.avgPrice;
+
+    // 分类预算占比
+    let catRes = await axios.get(API_BASE+"/merchant/getCategoryStats");
+    renderCategories(catRes.data, s.totalPrice);
+
+    // 报价明细
+    let allRes = await axios.get(API_BASE+"/merchant/getAll");
+    renderList(allRes.data);
+}
+
+// 分类占比条：宽度 = 该类小计 / 总预算
+function renderCategories(arr, total){
+    let html='';
+    for(let i=0;i<arr.length;i++){
+        let o=arr[i];
+        let pct = total>0 ? (o.subtotal/total*100) : 0;
+        html+='<div class="catrow">'+
+              '<div class="head"><span class="name">'+o.category+'（'+o.cnt+' 家）</span>'+
+              '<span class="val">¥'+o.subtotal+' · <b>'+pct.toFixed(1)+'%</b></span></div>'+
+              '<div class="bar"><div class="fill c'+(i%4)+'" style="width:'+pct.toFixed(1)+'%"></div></div>'+
+              '</div>';
+    }
+    document.querySelector("#div_categories").innerHTML=html;
+}
+
+// 报价明细表
+function renderList(arr){
+    let str='';
+    for(let o of arr){
+        let cls = o.status==="已合作"?"st":"st pause";
+        str+='<tr><td>'+o.mid+'</td><td>'+o.category+'</td><td>'+o.name+'</td>'+
+             '<td class="price">¥'+o.price+'</td>'+
+             '<td><span class="'+cls+'">'+o.status+'</span></td></tr>';
+    }
+    document.querySelector("#div_list").innerHTML=str;
+}
+
+init();
+</script>
+</body>
+</html>

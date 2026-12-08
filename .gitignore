@@ -1,0 +1,19 @@
+# IDE / 构建产物
+.idea/
+*.iml
+.vscode/
+target/
+out/
+*.class
+
+# 日志与临时文件
+*.log
+*.tmp
+.DS_Store
+
+# 隐私与非代码材料（原始资料保留在本地）
+*.doc
+*.docx
+*.pdf
+*.zip
+插图/

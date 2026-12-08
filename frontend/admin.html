@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 管理员后台</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1240px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#9C5A66,#7A404B);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;}
+        header h1{font-size:21px;letter-spacing:2px;}
+        .nav-links{display:flex;gap:16px;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0;}
+        .tab{padding:9px 18px;background:#fff;border:1px solid #E8DCD5;border-radius:20px;font-size:13px;
+            color:#7A6A64;cursor:pointer;}
+        .tab.active{background:#9C5A66;color:#fff;border-color:#9C5A66;}
+        .panel{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .panel h3{font-size:16px;color:#9C5A66;margin-bottom:16px;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#F7EDE7;color:#9C5A66;font-size:12px;text-align:left;padding:10px 12px;}
+        td{padding:10px 12px;font-size:12px;border-top:1px solid #F3EAE4;line-height:1.6;}
+        .btn{padding:6px 12px;background:#B76E79;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .btn-ok{background:#6E9C7C;} .btn-no{background:#B0A5A0;} .btn-warn{background:#C97A7A;}
+        .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+        input,select{padding:0 12px;height:36px;border:1px solid #E8DCD5;border-radius:8px;font-size:13px;
+            color:#4A3C3C;background:#FFFCFA;}
+        .st{display:inline-block;font-size:11px;padding:3px 9px;border-radius:9px;background:#F5EFEA;color:#7A6A64;}
+        .empty{color:#A89A94;padding:30px;text-align:center;font-size:13px;}
+        .section{display:none;} .section.active{display:block;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div><h1>禧联云 · 平台管理后台</h1><p>商家审核 · 黑名单 · 用户管理 · 分类维护 · 全部业务总览 · 操作日志</p></div>
+            <div class="nav-links">
+                <span class="badge">系统管理员</span>
+                <a href="main.html">资源库</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="tabs" id="tabs"></div>
+
+        <div class="section active" id="sec-merchant">
+            <div class="panel">
+                <h3>商家管理（审核 / 黑名单 / 停用删除）</h3>
+                <div class="row">
+                    <select id="filter_status"><option value="">全部状态</option>
+                        <option>待审核</option><option>已合作</option><option>已驳回</option>
+                        <option>停用</option><option>黑名单</option></select>
+                    <button class="btn" id="btn_filter">筛选</button>
+                    <span style="font-size:12px;color:#9B8B85;">新增商家初始为「待审核」；有在办业务只能停用，不能彻底删除</span>
+                </div>
+                <div id="merchantTable"></div>
+            </div>
+        </div>
+
+        <div class="section" id="sec-category">
+            <div class="panel">
+                <h3>服务分类维护</h3>
+                <div class="row"><input id="cat_name" placeholder="新分类名称"><button class="btn" id="btn_addCat">新增分类</button></div>
+                <div id="catList"></div>
+            </div>
+        </div>
+
+        <div class="section" id="sec-user">
+            <div class="panel">
+                <h3>用户管理（禁用 / 解禁）</h3>
+                <div id="userList"></div>
+            </div>
+        </div>
+
+        <div class="section" id="sec-business">
+            <div class="panel">
+                <h3>全部婚礼项目</h3><div id="projList"></div>
+                <h3 style="margin-top:28px;">全部邀约记录</h3><div id="invList"></div>
+            </div>
+        </div>
+
+        <div class="section" id="sec-log">
+            <div class="panel">
+                <h3>操作日志（关键操作留痕）</h3><div id="logList"></div>
+            </div>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+let account = localStorage.getItem("currentAccount") || "";
+const sections = [
+    ["merchant","商家管理"],["category","分类管理"],["user","用户管理"],
+    ["business","业务总览"],["log","操作日志"]
+];
+function renderTabs(){
+    document.querySelector("#tabs").innerHTML = sections.map((s,i)=>
+        '<div class="tab'+(i===0?' active':'')+'" data-k="'+s[0]+'">'+s[1]+'</div>').join('');
+    document.querySelectorAll(".tab").forEach(t=>t.onclick=function(){
+        document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+        document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+        t.classList.add("active");
+        document.querySelector("#sec-"+t.dataset.k).classList.add("active");
+    });
+}
+
+async function loadMerchants(){
+    let status = document.querySelector("#filter_status").value;
+    let res = await axios.get(API_BASE+"/admin/merchants",{params:{status:status}});
+    let arr = res.data||[];
+    let html='<table><tr><th>编号</th><th>名称</th><th>分类</th><th>报价</th><th>加价%</th><th>状态</th><th>电话</th><th>操作</th></tr>';
+    for(let m of arr){
+        html += '<tr><td>'+m.mid+'</td><td>'+m.name+'</td><td>'+m.category+'</td>'+
+            '<td>¥'+m.price+'</td><td>'+m.holidayRate+'%</td><td><span class="st">'+m.status+'</span></td>'+
+            '<td>'+(m.phone||'—')+'</td><td>';
+        if(m.status==="待审核"){
+            html += '<button class="btn btn-ok" onclick="audit(\''+m.mid+'\',\'pass\')">通过</button> '+
+                    '<button class="btn btn-no" onclick="audit(\''+m.mid+'\',\'reject\')">驳回</button> ';
+        }
+        if(m.status==="黑名单"){
+            html += '<button class="btn" onclick="blacklist(\''+m.mid+'\',false)">移出黑名单</button> ';
+        }else{
+            html += '<button class="btn btn-warn" onclick="blacklist(\''+m.mid+'\',true)">加黑名单</button> ';
+        }
+        html += '<button class="btn btn-no" onclick="delMerchant(\''+m.mid+'\')">删除</button></td></tr>';
+    }
+    html+='</table>';
+    document.querySelector("#merchantTable").innerHTML = arr.length?html:'<div class="empty">暂无商家</div>';
+}
+async function audit(mid,result){
+    let r = String((await axios.get(API_BASE+"/admin/audit",{params:{mid:mid,result:result,operator:account}})).data).trim();
+    alert(r==="true"?"审核完成，已通知商家":("操作失败："+r)); loadMerchants();
+}
+async function blacklist(mid,on){
+    let r = String((await axios.get(API_BASE+"/admin/blacklist",{params:{mid:mid,on:on,operator:account}})).data).trim();
+    alert(r==="true"?(on?"已加入黑名单":"已移出黑名单"):("操作失败："+r)); loadMerchants();
+}
+async function delMerchant(mid){
+    if(!confirm("确认删除商家 "+mid+"？有在办业务时会改为停用并保留历史数据")) return;
+    let r = String((await axios.get(API_BASE+"/admin/deleteMerchant",{params:{mid:mid,operator:account}})).data).trim();
+    alert(r==="stopped"?"存在在办业务，已改为停用（历史数据保留）":(r==="deleted"?"已彻底删除":("操作失败："+r)));
+    loadMerchants();
+}
+
+async function loadCategories(){
+    let res = await axios.get(API_BASE+"/admin/categories");
+    let arr = res.data||[];
+    document.querySelector("#catList").innerHTML = arr.length
+        ? '<table><tr><th>编号</th><th>名称</th><th>操作</th></tr>'+
+          arr.map(c=>'<tr><td>'+c.id+'</td><td>'+c.name+'</td><td>'+
+            '<button class="btn" onclick="renameCat('+c.id+',\''+c.name+'\')">改名</button> '+
+            '<button class="btn btn-no" onclick="delCat('+c.id+')">删除</button></td></tr>').join('')+'</table>'
+        : '<div class="empty">暂无分类</div>';
+}
+async function renameCat(id,name){
+    let n = prompt("输入新分类名称",name);
+    if(!n) return;
+    await axios.get(API_BASE+"/admin/updateCategory",{params:{id:id,name:n,operator:account}});
+    loadCategories();
+}
+async function delCat(id){ if(confirm("确认删除该分类？")){ await axios.get(API_BASE+"/admin/deleteCategory",{params:{id:id,operator:account}}); loadCategories(); } }
+
+async function loadUsers(){
+    let res = await axios.get(API_BASE+"/admin/users");
+    let arr = res.data||[];
+    document.querySelector("#userList").innerHTML = '<table><tr><th>账号</th><th>昵称</th><th>角色</th><th>手机</th><th>状态</th><th>操作</th></tr>'+
+        arr.map(u=>'<tr><td>'+u.account+'</td><td>'+(u.nickname||'—')+'</td><td>'+u.role+'</td>'+
+            '<td>'+(u.phone||'—')+'</td><td>'+(u.locked===1?'<span class="st">已禁用</span>':'正常')+'</td>'+
+            '<td><button class="btn '+(u.locked===1?'btn-ok':'btn-no')+'" onclick="disableUser(\''+u.account+'\','+(u.locked!==1)+')">'+
+            (u.locked===1?'解禁':'禁用')+'</button></td></tr>').join('')+'</table>';
+}
+async function disableUser(acc,disable){
+    let r = String((await axios.get(API_BASE+"/admin/disableUser",{params:{account:acc,disable:disable,operator:account}})).data).trim();
+    alert(r==="true"?"操作成功":("操作失败："+r)); loadUsers();
+}
+
+async function loadBusiness(){
+    let [p,i] = await Promise.all([
+        axios.get(API_BASE+"/admin/projects"), axios.get(API_BASE+"/admin/invitations")
+    ]);
+    let ps=p.data||[], is=i.data||[];
+    document.querySelector("#projList").innerHTML = ps.length
+        ? '<table><tr><th>编号</th><th>项目名</th><th>归属人</th><th>婚期</th><th>状态</th></tr>'+
+          ps.map(x=>'<tr><td>'+x.id+'</td><td>'+x.name+'</td><td>'+x.account+'</td><td>'+x.weddingDate+'</td>'+
+            '<td><span class="st">'+x.status+'</span></td></tr>').join('')+'</table>'
+        : '<div class="empty">暂无项目</div>';
+    document.querySelector("#invList").innerHTML = is.length
+        ? '<table><tr><th>编号</th><th>项目</th><th>发起人</th><th>商家</th><th>日期</th><th>状态</th></tr>'+
+          is.map(x=>'<tr><td>'+x.id+'</td><td>'+x.projectId+'</td><td>'+x.account+'</td><td>'+x.mid+'</td>'+
+            '<td>'+x.weddingDate+'</td><td><span class="st">'+x.status+'</span></td></tr>').join('')+'</table>'
+        : '<div class="empty">暂无邀约</div>';
+}
+
+async function loadLogs(){
+    let res = await axios.get(API_BASE+"/admin/logs");
+    let arr = res.data||[];
+    document.querySelector("#logList").innerHTML = arr.length
+        ? '<table><tr><th>时间</th><th>操作人</th><th>操作</th><th>详情</th></tr>'+
+          arr.map(x=>'<tr><td>'+x.createTime+'</td><td>'+x.operator+'</td><td>'+x.action+'</td><td>'+x.detail+'</td></tr>').join('')+'</table>'
+        : '<div class="empty">暂无日志</div>';
+}
+
+document.querySelector("#btn_filter").onclick=loadMerchants;
+document.querySelector("#btn_addCat").onclick=async function(){
+    let n=document.querySelector("#cat_name").value.trim();
+    if(!n){ alert("请输入分类名称"); return; }
+    let r=String((await axios.get(API_BASE+"/admin/addCategory",{params:{name:n,operator:account}})).data).trim();
+    alert(r==="true"?"分类已新增":("操作失败："+r));
+    document.querySelector("#cat_name").value=""; loadCategories();
+};
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let r=await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    if(String(r.data).trim()!=="admin"){ alert("只有系统管理员能进入后台"); location.href="main.html"; return; }
+    renderTabs(); loadMerchants(); loadCategories(); loadUsers(); loadBusiness(); loadLogs();
+}
+init();
+</script>
+</body>
+</html>

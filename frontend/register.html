@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼企划平台 - 注册</title>
+    <style>
+        /* ========== 注册页 · 婚礼主题视觉 ========== 与登录页同一套配色 */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+            min-height:100vh;display:flex;justify-content:center;
+            /* 关键修复：只锁横向溢出，纵向允许滚动。
+               原来 overflow:hidden 会把超出一屏的卡片直接裁掉且无法滚动。 */
+            padding:32px 16px;overflow-x:hidden;overflow-y:auto;
+            background:linear-gradient(135deg,#fdf8f5 0%,#f9ece6 50%,#f4ddd8 100%);
+            position:relative;
+        }
+        body::before,body::after{content:"";position:absolute;border-radius:50%;opacity:.35;}
+        body::before{width:420px;height:420px;background:#f6d9d2;top:-140px;left:-120px;}
+        body::after{width:360px;height:360px;background:#efe0c9;bottom:-120px;right:-100px;}
+        .card{
+            /* margin:auto 在 flex 容器里：内容少时垂直居中，内容超高时自动归零不裁顶 */
+            width:440px;max-width:100%;padding:34px 40px;margin:auto;position:relative;z-index:1;
+            background:rgba(255,255,255,.96);border-radius:18px;
+            box-shadow:0 20px 60px rgba(160,90,100,.15);
+            border:1px solid rgba(212,175,122,.35);
+        }
+        .brand{text-align:center;margin-bottom:6px;}
+        .brand .mark{font-size:28px;color:#D4AF7A;letter-spacing:6px;}
+        .brand h1{font-size:25px;color:#9C5A66;letter-spacing:4px;margin:6px 0;}
+        .brand .slogan{font-size:13px;color:#8B7B75;margin-top:8px;}
+        .divider{height:1px;background:linear-gradient(90deg,transparent,#D4AF7A,transparent);margin:20px 0 16px;}
+
+        /* 双模式切换标签：新人注册 / 服务商授权申请 */
+        .tabs{display:flex;gap:8px;margin-bottom:20px;}
+        .tab{
+            flex:1;height:40px;border:1px solid #E8DCD5;border-radius:8px;
+            background:#FFFCFA;color:#8B7B75;font-size:13px;cursor:pointer;letter-spacing:1px;
+        }
+        .tab.active{background:linear-gradient(135deg,#B76E79,#9C5A66);color:#fff;border-color:#9C5A66;}
+
+        .field{margin-bottom:14px;}
+        .field label{display:block;color:#7A6A64;font-size:13px;margin-bottom:7px;letter-spacing:1px;}
+        .field input,.field select{
+            width:100%;height:42px;padding:0 14px;font-size:14px;color:#4A3C3C;
+            border:1px solid #E8DCD5;border-radius:8px;background:#FFFCFA;
+        }
+        .field input:focus,.field select:focus{outline:none;border-color:#C9909A;box-shadow:0 0 0 3px rgba(183,110,121,.12);}
+        .btn{
+            width:100%;height:46px;margin-top:8px;
+            background:linear-gradient(135deg,#B76E79,#9C5A66);
+            color:#fff;border:none;border-radius:8px;font-size:15px;
+            letter-spacing:4px;cursor:pointer;
+        }
+        .btn:hover{opacity:.9;}
+        .links{text-align:center;margin-top:16px;}
+        .links a{color:#B76E79;font-size:13px;text-decoration:none;}
+        .hint{font-size:12px;color:#A89A94;text-align:center;margin-top:12px;line-height:1.7;}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand">
+            <div class="mark">◆</div>
+            <h1>禧 联 云</h1>
+            <div class="slogan">加入禧联云，开启你的婚礼筹备之旅</div>
+        </div>
+        <div class="divider"></div>
+
+        <!-- 模式切换：两种注册入口 -->
+        <div class="tabs">
+            <button class="tab active" id="tabCouple">新人注册</button>
+            <button class="tab" id="tabProvider">服务商授权申请</button>
+        </div>
+
+        <!-- 共同字段：两种模式都要填 -->
+        <div class="field"><label>账号</label><input type="text" id="reg_account" placeholder="请输入账号"></div>
+        <div class="field"><label>密码</label><input type="password" id="reg_password" placeholder="请输入密码"></div>
+        <div class="field"><label>确认密码</label><input type="password" id="reg_password2" placeholder="请再次输入密码"></div>
+        <div class="field"><label>手机号</label><input type="text" id="reg_phone" placeholder="请输入手机号"></div>
+
+        <!-- 服务商专属字段：仅在「服务商授权申请」模式显示 -->
+        <div class="field" id="div_company" style="display:none;">
+            <label>服务商名称</label><input type="text" id="reg_company" placeholder="如：美恋婚礼摄影">
+        </div>
+        <div class="field" id="div_category" style="display:none;">
+            <label>服务分类</label>
+            <select id="reg_category">
+                <option value="婚纱摄影">婚纱摄影</option>
+                <option value="婚礼策划">婚礼策划</option>
+                <option value="婚宴酒店">婚宴酒店</option>
+                <option value="主持司仪">主持司仪</option>
+                <option value="婚车租赁">婚车租赁</option>
+                <option value="花艺布置">花艺布置</option>
+                <option value="珠宝首饰">珠宝首饰</option>
+                <option value="婚品甜点">婚品甜点</option>
+            </select>
+        </div>
+
+        <button class="btn" id="btn_register">注 册</button>
+        <div class="links"><a href="login.html">已有账号？返回登录 →</a></div>
+        <div class="hint" id="modeHint">新注册账号为「新人」角色，可浏览服务商与规划婚礼预算</div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){
+        alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat");
+        return Promise.reject(error);
+    }
+);
+
+// ========== 双模式切换 ==========
+// mode 只有两个值：couple（新人直接注册）/ provider（服务商提交授权申请）
+let mode = "couple";
+
+// 切换到新人模式：隐藏服务商字段，按钮恢复「注册」
+document.querySelector("#tabCouple").onclick = function(){
+    mode = "couple";
+    document.querySelector("#tabCouple").classList.add("active");
+    document.querySelector("#tabProvider").classList.remove("active");
+    document.querySelector("#div_company").style.display = "none";
+    document.querySelector("#div_category").style.display = "none";
+    document.querySelector("#btn_register").textContent = "注 册";
+    document.querySelector("#modeHint").textContent = "新注册账号为「新人」角色，可浏览服务商与规划婚礼预算";
+};
+
+// 切换到服务商模式：显示服务商字段，按钮变成「提交授权申请」
+document.querySelector("#tabProvider").onclick = function(){
+    mode = "merchant";
+    document.querySelector("#tabProvider").classList.add("active");
+    document.querySelector("#tabCouple").classList.remove("active");
+    document.querySelector("#div_company").style.display = "block";
+    document.querySelector("#div_category").style.display = "block";
+    document.querySelector("#btn_register").textContent = "提交授权申请";
+    document.querySelector("#modeHint").textContent = "申请提交后由婚礼策划师审核，通过后方可登录（可在申请进度页查询）";
+};
+
+// ========== 提交交互 ==========
+document.querySelector("#btn_register").onclick = async function(){
+    let account = document.querySelector("#reg_account").value.trim();
+    let password = document.querySelector("#reg_password").value.trim();
+    let password2 = document.querySelector("#reg_password2").value.trim();
+    let phone = document.querySelector("#reg_phone").value.trim();
+
+    // 两种模式共用的基础校验
+    if(!account || !password || !phone){ alert("请填写完整信息"); return; }
+    if(password !== password2){ alert("两次输入的密码不一致"); return; }
+
+    if(mode === "couple"){
+        // 新人：直接写入 userInfo，角色 couple，成功回登录页
+        let obj = await axios.get(API_BASE+"/user/register",{
+            params:{account:account, password:password, phone:phone}
+        });
+        let r = String(obj.data).trim();
+        if(r === "true"){
+            alert("注册成功，请登录");
+            location.href = "login.html";
+        }else{
+            alert("注册失败，账号已存在");
+        }
+    }else{
+        // 服务商：只写入 apply 表等待审批，不直接生成账号
+        let company = document.querySelector("#reg_company").value.trim();
+        let category = document.querySelector("#reg_category").value;
+        if(!company){ alert("请填写服务商名称"); return; }
+
+        let obj = await axios.get(API_BASE+"/apply/submit",{
+            params:{account:account, password:password, phone:phone, company:company, category:category}
+        });
+        let r = String(obj.data).trim();
+        if(r === "ok"){
+            alert("申请已提交，请等待婚礼策划师审核\n审核通过后可凭本账号密码登录");
+            // 带上账号跳转到进度页，方便服务商随时查结果
+            location.href = "apply.html?account=" + encodeURIComponent(account);
+        }else if(r === "duplicate"){
+            alert("申请失败：该账号已注册或已提交过申请");
+        }else{
+            alert("申请失败，请稍后重试");
+        }
+    }
+};
+</script>
+</body>
+</html>

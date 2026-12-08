@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.ReviewMapper">
+
+    <!-- comment 在 MySQL 里是关键字，列名用反引号包住避免歧义 -->
+    <insert id="add" parameterType="com.hq.entity.Review">
+        insert into review(account, mid, score, `comment`)
+        values(#{account}, #{mid}, #{score}, #{comment})
+    </insert>
+
+    <select id="findByMid" resultType="com.hq.entity.Review">
+        select id, account, mid, score, `comment`, createTime
+        from review where mid = #{mid} order by createTime desc
+    </select>
+
+    <select id="findByAccount" resultType="com.hq.entity.Review">
+        select id, account, mid, score, `comment`, createTime
+        from review where account = #{account} order by createTime desc
+    </select>
+
+    <select id="exists" resultType="int">
+        select count(*) from review where account = #{account} and mid = #{mid}
+    </select>
+
+    <select id="avgScore" resultType="java.lang.Double">
+        select ifnull(round(avg(score), 1), 0) from review where mid = #{mid}
+    </select>
+
+    <select id="countByMid" resultType="int">
+        select count(*) from review where mid = #{mid}
+    </select>
+
+    <select id="countAll" resultType="int">
+        select count(*) from review
+    </select>
+
+    <select id="avgAll" resultType="java.lang.Double">
+        select ifnull(round(avg(score), 1), 0) from review
+    </select>
+</mapper>

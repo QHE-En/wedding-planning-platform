@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 我的店铺</title>
+    <style>
+        /* ========== 服务商自助管理页 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1000px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .nav-links{display:flex;gap:18px;align-items:center;}
+        .card{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;margin:20px 0;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .card h2{font-size:16px;color:#9C5A66;margin-bottom:16px;}
+        .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:center;}
+        .row label{font-size:13px;color:#7A6A64;min-width:80px;}
+        input,select{height:40px;padding:0 12px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:14px;color:#4A3C3C;background:#FFFCFA;flex:1;min-width:140px;}
+        input[readonly]{background:#F5EEE9;}
+        .btn{padding:9px 18px;background:#B76E79;color:#fff;border:none;border-radius:7px;font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        table{width:100%;border-collapse:collapse;font-size:13px;}
+        th{background:#F7EDE7;color:#9C5A66;text-align:left;padding:12px;}
+        td{padding:12px;border-top:1px solid #F3EAE4;}
+        .stars{color:#C69B5A;letter-spacing:2px;}
+        .hint{font-size:12px;color:#A89A94;margin-top:10px;line-height:1.7;}
+        .deny{max-width:560px;margin:80px auto;background:#fff;padding:40px;border-radius:14px;
+            text-align:center;box-shadow:0 12px 40px rgba(160,90,100,.12);}
+        .deny h2{color:#9C5A66;font-size:20px;margin-bottom:14px;}
+        .deny a{color:#B76E79;font-size:13px;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 我的店铺</h1>
+                <p>授权服务商专属 · 维护报价、档期与服务信息</p>
+            </div>
+            <div class="nav-links">
+                <a href="main.html">资源库</a>
+                <a href="booking.html">收到的预约</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div id="div_all">
+            <div class="card">
+                <h2>店铺信息</h2>
+                <div class="row"><label>店铺编号</label><input type="text" id="shop_mid" readonly></div>
+                <div class="row"><label>服务商名称</label><input type="text" id="shop_name"></div>
+                <div class="row">
+                    <label>服务报价</label><input type="number" id="shop_price">
+                    <label>服务分类</label><select id="shop_category"></select>
+                </div>
+                <div class="row">
+                    <label>图标/图片</label><input type="text" id="shop_image">
+                    <label>档期状态</label><select id="shop_status">
+                        <option value="已合作">已合作</option>
+                        <option value="待审核">待审核</option>
+                        <option value="已驳回">已驳回</option>
+                        <option value="停用">停用</option>
+                        <option value="黑名单">黑名单</option>
+                    </select>
+                </div>
+                <div class="row"><button class="btn" id="btn_save">保存修改</button></div>
+                <p class="hint">提示：你只能修改自己店铺的信息，系统会强制校验店铺归属；修改后立即在前台资源库生效。</p>
+            </div>
+
+            <div class="card">
+                <h2>收到的预约</h2>
+                <div id="div_bookings"></div>
+            </div>
+
+            <div class="card">
+                <h2>服务评价</h2>
+                <div id="div_reviews"></div>
+            </div>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+let myMid = "";
+
+// 加载分类下拉框
+async function loadCategories(){
+    let res = await axios.get(API_BASE+"/merchant/getCategories");
+    let html = '';
+    for(let c of res.data){ html += '<option value="'+c+'">'+c+'</option>'; }
+    document.querySelector("#shop_category").innerHTML = html;
+}
+
+// 加载我的店铺信息并回填表单
+async function loadShop(){
+    let res = await axios.get(API_BASE+"/merchant/myShop",{params:{operator:account}});
+    if(!res.data){ alert("未找到你的店铺信息"); return; }
+    let s = res.data;
+    myMid = s.mid;
+    document.querySelector("#shop_mid").value = s.mid;
+    document.querySelector("#shop_name").value = s.name;
+    document.querySelector("#shop_price").value = s.price;
+    document.querySelector("#shop_image").value = s.image||"";
+    document.querySelector("#shop_status").value = s.status;
+    document.querySelector("#shop_category").value = s.category;
+    loadBookings();
+    loadReviews();
+}
+
+// 保存修改：调用 updateOwn，后端校验 mid 归属
+document.querySelector("#btn_save").onclick = async function(){
+    let params = {
+        mid:document.querySelector("#shop_mid").value.trim(),
+        name:document.querySelector("#shop_name").value.trim(),
+        price:document.querySelector("#shop_price").value.trim(),
+        image:document.querySelector("#shop_image").value.trim()||"💒",
+        status:document.querySelector("#shop_status").value,
+        category:document.querySelector("#shop_category").value,
+        operator:account
+    };
+    if(!params.name || !params.price){ alert("名称和报价不能为空"); return; }
+    let res = await axios.get(API_BASE+"/merchant/updateOwn",{params:params});
+    let r = String(res.data).trim();
+    alert(r==="true"?"保存成功，资源库已同步更新":r==="noauth"?"无权限：只能修改自己的店铺":"保存失败");
+};
+
+// 收到的预约
+async function loadBookings(){
+    let res = await axios.get(API_BASE+"/booking/byMid",{params:{mid:myMid}});
+    let arr = res.data;
+    if(!arr || arr.length===0){
+        document.querySelector("#div_bookings").innerHTML='<p style="color:#A89A94;font-size:13px;">暂无预约</p>';
+        return;
+    }
+    let label = {pending:"待确认", accepted:"已接受", rejected:"已拒绝"};
+    let html = '<table><tr><th>新人</th><th>婚期</th><th>说明</th><th>状态</th></tr>';
+    for(let b of arr){
+        html += '<tr><td>'+b.account+'</td><td>'+b.weddingDate+'</td><td>'+(b.message||'—')+'</td>'+
+                '<td>'+(label[b.status]||b.status)+'</td></tr>';
+    }
+    document.querySelector("#div_bookings").innerHTML = html+'</table>';
+}
+
+// 服务评价
+async function loadReviews(){
+    let res = await axios.get(API_BASE+"/review/listByMid",{params:{mid:myMid}});
+    let arr = res.data;
+    if(!arr || arr.length===0){
+        document.querySelector("#div_reviews").innerHTML='<p style="color:#A89A94;font-size:13px;">暂无评价</p>';
+        return;
+    }
+    let html = '';
+    for(let r of arr){
+        html += '<div style="padding:12px 0;border-bottom:1px solid #F5EEE9;">'+
+            '<span class="stars">'+'★'.repeat(r.score)+'☆'.repeat(5-r.score)+'</span>'+
+            ' <span style="font-size:12px;color:#B0A5A0;">'+r.account+'</span>'+
+            '<div style="font-size:13px;color:#7A6A64;margin-top:6px;">'+r.comment+'</div></div>';
+    }
+    document.querySelector("#div_reviews").innerHTML = html;
+}
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let roleRes = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    if(String(roleRes.data).trim()!=="merchant"){
+        document.querySelector("#div_all").innerHTML =
+            '<div class="deny"><h2>仅服务商可访问</h2><p>你的账号还没有服务商授权。</p><br>'+
+            '<a href="register.html">申请成为服务商 →</a></div>';
+        return;
+    }
+    await loadCategories();
+    loadShop();
+}
+init();
+</script>
+</body>
+</html>

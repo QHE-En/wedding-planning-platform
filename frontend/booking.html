@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼档期预约</title>
+    <style>
+        /* ========== 预约页 · 婚礼主题视觉 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1080px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:18px;align-items:center;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .panel{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;margin:20px 0;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .panel h3{font-size:16px;color:#9C5A66;margin-bottom:16px;}
+        .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+        .row label{font-size:13px;color:#7A6A64;min-width:70px;}
+        select,input{padding:0 12px;height:40px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:14px;color:#4A3C3C;background:#FFFCFA;flex:1;min-width:150px;}
+        .btn{padding:9px 18px;background:#B76E79;color:#fff;border:none;border-radius:7px;
+            font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .btn-ok{background:#6E9C7C;} .btn-ok:hover{background:#547F62;}
+        .btn-no{background:#B0A5A0;} .btn-no:hover{background:#948781;}
+        .btn-star{background:#C69B5A;} .btn-star:hover{background:#B08548;}
+        table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        th{background:#F7EDE7;color:#9C5A66;font-size:13px;text-align:left;padding:14px 16px;}
+        td{padding:14px 16px;font-size:13px;border-top:1px solid #F3EAE4;}
+        .st{display:inline-block;font-size:11px;padding:4px 10px;border-radius:10px;}
+        .st-pending{background:#FDF0E0;color:#B9843A;}
+        .st-confirmed{background:#E8F3EA;color:#4F8A5B;}
+        .st-rejected{background:#F0EDEA;color:#9B8B85;}
+        .empty{text-align:center;color:#A89A94;padding:50px;}
+        .stars{letter-spacing:4px;color:#C69B5A;font-size:20px;cursor:pointer;}
+        .hint{font-size:12px;color:#A89A94;margin-top:10px;line-height:1.7;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 婚礼档期预约</h1>
+                <p>选定心仪服务商与婚期，由婚礼策划师统一确认档期</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="main.html">资源库</a>
+                <a href="team.html">挑团队</a>
+                <a href="plan.html">婚礼方案</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <!-- 发起预约：新人专用 -->
+        <div class="panel" id="addPanel">
+            <h3>发起预约</h3>
+            <div class="row">
+                <label>服务商</label><select id="sel_merchant"><option value="">请选择服务商</option></select>
+            </div>
+            <div class="row">
+                <label>婚期</label><input type="date" id="txt_date">
+                <label>服务时段</label>
+                <select id="sel_slot" style="flex:0 0 160px;">
+                    <option value="全天">全天</option>
+                    <option value="上午">上午 09:00-12:00</option>
+                    <option value="下午">下午 14:00-17:00</option>
+                    <option value="晚上">晚上 18:00-21:00</option>
+                </select>
+            </div>
+            <div class="row">
+                <label>补充说明</label><input type="text" id="txt_message" placeholder="如：户外仪式、40 桌">
+            </div>
+            <p class="hint" id="slotHint" style="color:#9C5A66;">选择服务商和婚期后，会自动检查该时段是否已被占用。</p>
+            <div class="row">
+                <button class="btn" id="btn_submit">提交预约</button>
+            </div>
+            <p class="hint">同一服务商同一天同一时段只能接一场。待确认的预约也会占用档期，冲突时系统会挡下并提交策划师协调。</p>
+        </div>
+
+        <div id="reviewBox" class="panel" style="display:none;">
+            <h3>评价服务商</h3>
+            <input type="hidden" id="review_mid">
+            <div class="row"><label>评分</label><span class="stars" id="stars">☆☆☆☆☆</span></div>
+            <div class="row"><label>评语</label><input type="text" id="review_comment" placeholder="说说你的体验"></div>
+            <div class="row"><button class="btn btn-star" id="btn_review">提交评价</button></div>
+        </div>
+
+        <div id="div_list"></div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+let role = "";
+let score = 5; // 评价星级，默认 5 星
+
+// 把状态转成中文胶囊
+function stLabel(s){
+    if(s==="pending") return '<span class="st st-pending">待确认</span>';
+    if(s==="accepted") return '<span class="st st-confirmed">已确认</span>';
+    return '<span class="st st-rejected">已拒绝</span>';
+}
+
+// 加载服务商下拉框
+async function loadMerchants(){
+    let res = await axios.get(API_BASE+"/merchant/getAll");
+    let html = '<option value="">请选择服务商</option>';
+    for(let m of res.data){ html += '<option value="'+m.mid+'">'+m.mid+' · '+m.name+'（¥'+m.price+'）</option>'; }
+    document.querySelector("#sel_merchant").innerHTML = html;
+    // 从资源库卡片跳过来时 URL 带 ?mid=xxx，自动选中该服务商
+    let midFromUrl = new URLSearchParams(location.search).get("mid");
+    if(midFromUrl){ document.querySelector("#sel_merchant").value = midFromUrl; }
+}
+
+// 检查所选服务商+婚期当天的档期占用情况，实时提示新人
+async function checkSlot(){
+    let mid = document.querySelector("#sel_merchant").value;
+    let date = document.querySelector("#txt_date").value;
+    let hint = document.querySelector("#slotHint");
+    if(!mid || !date){ hint.textContent = "选择服务商和婚期后，会自动检查该时段是否已被占用。"; hint.style.color="#9C5A66"; return; }
+    let res = await axios.get(API_BASE+"/booking/calendar",{
+        params:{start:date, end:date, mid:mid}
+    });
+    let arr = res.data || [];
+    if(arr.length===0){
+        hint.textContent = "✓ 这一天「"+mid+"」暂无预约，时段可选。";
+        hint.style.color = "#4F8A5B";
+        return;
+    }
+    // 把当天已占时段拼接出来
+    let busy = [];
+    for(let row of arr){ if(row.slots){ busy = busy.concat(String(row.slots).split(",")); } }
+    hint.textContent = "⚠ 当天已被占用：" + busy.join("、") + "（含待确认），请选择其他时段；全天与任何时段冲突。";
+    hint.style.color = "#B9843A";
+}
+
+document.querySelector("#sel_merchant").onchange = checkSlot;
+document.querySelector("#txt_date").onchange = checkSlot;
+
+// 加载预约列表：新人看自己的，策划师看待确认的
+async function loadList(){
+    let url = role==="planner" ? "/booking/pendingList" : "/booking/myList";
+    let res = await axios.get(API_BASE+url, {params: role==="planner" ? {} : {account:account}});
+    let arr = res.data;
+    if(!arr || arr.length===0){
+        document.querySelector("#div_list").innerHTML =
+            '<div class="panel empty">'+(role==="planner"?"暂无待确认的预约":"你还没有预约记录，去资源库挑一家吧")+'</div>';
+        return;
+    }
+    let html = '<table><tr><th>编号</th><th>服务商</th><th>婚期</th><th>时段</th><th>补充说明</th><th>状态</th><th>操作</th></tr>';
+    for(let b of arr){
+        html += '<tr><td>'+b.id+'</td><td>'+b.mid+'</td><td>'+b.weddingDate+'</td>'+
+                '<td>'+(b.timeSlot||'全天')+'</td>'+
+                '<td>'+(b.message||'—')+'</td><td>'+stLabel(b.status)+'</td><td>';
+        if(role==="planner" && b.status==="pending"){
+            html += '<button class="btn btn-ok" onclick="doConfirm('+b.id+')">确认</button> '+
+                    '<button class="btn btn-no" onclick="doReject('+b.id+')">拒绝</button>';
+        }else if(role!=="planner"){
+            // 已确认的预约才能评价，避免还没办婚礼就打分
+            if(b.status==="accepted"){
+                html += '<button class="btn btn-star" onclick="openReview(\''+b.mid+'\')">评价</button>';
+            }else{ html += '—'; }
+        }else{ html += '—'; }
+        html += '</td></tr>';
+    }
+    html += '</table>';
+    document.querySelector("#div_list").innerHTML = html;
+}
+
+// 提交预约
+document.querySelector("#btn_submit").onclick = async function(){
+    let mid = document.querySelector("#sel_merchant").value;
+    let date = document.querySelector("#txt_date").value;
+    let slot = document.querySelector("#sel_slot").value;
+    let msg = document.querySelector("#txt_message").value.trim();
+    if(!mid || !date){ alert("请选择服务商和婚期"); return; }
+    let res = await axios.get(API_BASE+"/booking/add",{
+        params:{account:account, mid:mid, weddingDate:date, timeSlot:slot, message:msg}
+    });
+    let r = String(res.data).trim();
+    if(r==="ok"){ alert("预约已提交，策划师会尽快确认"); loadList(); checkSlot(); }
+    else if(r==="duplicate"){ alert("同一服务商、婚期和时段已预约过，请勿重复提交"); }
+    else if(r==="conflict"){ alert("该服务商这一天的这个时段已被占用（含待确认），请换时段或选其他服务商"); checkSlot(); }
+    else{ alert("提交失败"); }
+};
+
+// 策划师确认 / 拒绝
+async function doConfirm(id){
+    if(!confirm("确认该预约的档期吗？系统会通知新人")) return;
+    let res = await axios.get(API_BASE+"/booking/confirm",{params:{id:id,operator:account}});
+    let r = String(res.data).trim();
+    if(r==="true"){ alert("已确认，通知已发送给新人"); }
+    else if(r==="conflict"){ alert("该时段已有其他有效预约，已通知策划师协调，请先调配档期再确认"); }
+    else{ alert("操作失败或无权限"); }
+    loadList();
+}
+async function doReject(id){
+    if(!confirm("拒绝该预约吗？系统会通知新人")) return;
+    let res = await axios.get(API_BASE+"/booking/reject",{params:{id:id,operator:account}});
+    alert(String(res.data).trim()==="true" ? "已拒绝，通知已发送给新人" : "操作失败或无权限");
+    loadList();
+}
+
+// 评价弹窗
+function openReview(mid){
+    document.querySelector("#review_mid").value = mid;
+    document.querySelector("#reviewBox").style.display = "block";
+    score = 5;
+    document.querySelector("#stars").textContent = "★★★★★";
+}
+// 点击星星设置评分
+document.querySelectorAll("#stars").forEach(function(el){
+    el.onclick = function(e){
+        let rect = el.getBoundingClientRect();
+        score = Math.max(1, Math.min(5, Math.ceil((e.clientX - rect.left) / (rect.width/5))));
+        el.textContent = "★".repeat(score) + "☆".repeat(5-score);
+    };
+});
+document.querySelector("#btn_review").onclick = async function(){
+    let mid = document.querySelector("#review_mid").value;
+    let comment = document.querySelector("#review_comment").value.trim();
+    let res = await axios.get(API_BASE+"/review/add",{
+        params:{account:account, mid:mid, score:score, comment:comment}
+    });
+    let r = String(res.data).trim();
+    if(r==="ok"){ alert("评价成功，感谢分享"); document.querySelector("#reviewBox").style.display="none"; }
+    else if(r==="duplicate"){ alert("你已评价过该服务商"); }
+    else{ alert("评价失败，请检查评分"); }
+};
+
+// 初始化
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let res = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    role = String(res.data).trim();
+    document.querySelector("#roleBadge").textContent =
+        role==="planner"?"婚礼策划师":(role==="merchant"?"入驻商家":"新人用户");
+    if(role==="planner"){
+        // 策划师负责审批预约，不需要自己发起预约
+        document.querySelector("#addPanel").style.display="none";
+    }else{
+        await loadMerchants();
+    }
+    loadList();
+}
+init();
+</script>
+</body>
+</html>

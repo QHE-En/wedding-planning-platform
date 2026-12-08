@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  <!-- Maven 项目模型版本，固定 4.0.0 -->
+  <modelVersion>4.0.0</modelVersion>
+  <!-- 组织标识：仿大作业 com.qiu，这里改为 com.hq（hq = 禧联云 HQ 项目） -->
+  <groupId>com.hq</groupId>
+  <!-- 项目构件名：最终部署到 Tomcat 的 war 包名字，访问路径为 /HQ -->
+  <artifactId>HQ</artifactId>
+  <packaging>war</packaging>
+  <version>1.0-SNAPSHOT</version>
+  <name>HQ Maven Webapp</name>
+  <url>http://maven.apache.org</url>
+
+  <!-- 依赖声明：与大作业《选课查询系统》完全一致，保证框架架构相同 -->
+  <dependencies>
+    <!-- junit：单元测试用，scope=test 表示只在测试阶段生效 -->
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>3.8.1</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- MySQL 8 驱动：Java 程序连接数据库的桥梁 -->
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <version>8.4.0</version>
+    </dependency>
+
+    <!-- MyBatis 核心：SQL 映射框架，把 XML 里的 SQL 映射成 Java 方法 -->
+    <dependency>
+      <groupId>org.mybatis</groupId>
+      <artifactId>mybatis</artifactId>
+      <version>3.6.0</version>
+    </dependency>
+
+    <!-- Spring MVC：负责接收浏览器请求、分发到 Controller -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-webmvc</artifactId>
+      <version>7.1.0</version>
+    </dependency>
+
+    <!-- Spring JDBC：提供数据源、事务管理器等数据库基础设施 -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jdbc</artifactId>
+      <version>7.1.0</version>
+    </dependency>
+
+    <!-- mybatis-spring：把 MyBatis 的 SqlSessionFactory 交给 Spring 管理 -->
+    <dependency>
+      <groupId>org.mybatis</groupId>
+      <artifactId>mybatis-spring</artifactId>
+      <version>4.1.0</version>
+    </dependency>
+
+    <!-- Jackson：Spring MVC 默认的 JSON 转换器 -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.18.2</version>
+    </dependency>
+
+    <!-- FastJSON：Controller 里用 JSON.toJSONString() 把对象转成 JSON 字符串 -->
+    <dependency>
+      <groupId>com.alibaba</groupId>
+      <artifactId>fastjson</artifactId>
+      <version>1.2.83</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 打包后的文件名：HQ.war -->
+    <finalName>HQ</finalName>
+  </build>
+</project>

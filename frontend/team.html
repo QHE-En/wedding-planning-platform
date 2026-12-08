@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 挑策划团队</title>
+    <style>
+        /* ========== 挑团队页 · 婚礼主题视觉 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;
+             padding:30px;min-height:100vh;overflow-x:hidden;overflow-y:auto;}
+        .wrap{max-width:1120px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);flex-wrap:wrap;gap:14px;}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+
+        .filter{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px 26px;margin:20px 0;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .filter h2{font-size:17px;color:#9C5A66;margin-bottom:6px;}
+        .filter .sub{font-size:12px;color:#A89A94;margin-bottom:16px;line-height:1.7;}
+        .filter-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+        .filter-row label{font-size:13px;color:#7A6A64;}
+        .filter-row select,.filter-row input{padding:9px 12px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:13px;color:#4A3C3C;background:#fff;}
+        .btn{border:none;background:#B76E79;color:#fff;padding:10px 20px;border-radius:8px;
+            font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .btn-ghost{background:#fff;color:#9C5A66;border:1px solid #D9B7BC;}
+        .btn-ghost:hover{background:#FDF0E0;}
+
+        .summary{font-size:13px;color:#7A6A64;margin:6px 0 4px;}
+        .summary b{color:#9C5A66;}
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;margin:16px 0;}
+        .card{background:#fff;border:1px solid #F0E4DC;border-radius:14px;padding:20px;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);position:relative;}
+        .card.full{background:#FCF7F5;border-style:dashed;}
+        .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+        .card-img{font-size:32px;}
+        .card-name{font-size:16px;color:#4A3C3C;font-weight:bold;margin-top:4px;}
+        .card-intro{font-size:12px;color:#9B8B85;line-height:1.6;margin:8px 0;min-height:38px;}
+        .price{color:#9C5A66;font-size:15px;font-weight:bold;}
+        .price small{color:#B0A5A0;font-size:11px;font-weight:normal;}
+        .tag{display:inline-block;font-size:11px;padding:4px 10px;border-radius:12px;}
+        .tag-full{background:#F4E1E1;color:#B0545E;}
+        .tag-rest{background:#FDF0E0;color:#B9843A;}
+        .tag-ok{background:#E7F2EA;color:#4E8C63;}
+
+        .slots{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap;}
+        .slot{font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid #E8DCD5;color:#B0A5A0;}
+        .slot.free{background:#E7F2EA;color:#3E7A52;border-color:#BFE0C8;cursor:pointer;}
+        .slot.free:hover{background:#D3EBDA;}
+        .slot.busy{background:#F6EFEC;color:#B0A5A0;text-decoration:line-through;}
+
+        .choice{background:#FBF5F0;border-left:3px solid #D4AF7A;padding:10px 14px;
+            font-size:12px;color:#7A6A64;line-height:1.7;border-radius:0 8px 8px 0;margin-top:8px;}
+        .choice b{color:#9C5A66;}
+        .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+        .actions .btn{padding:8px 14px;font-size:12px;}
+
+        .panel{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;margin-top:18px;display:none;}
+        .panel h3{font-size:15px;color:#9C5A66;margin-bottom:14px;}
+        .date-list{display:flex;gap:10px;flex-wrap:wrap;}
+        .date-chip{padding:9px 14px;border:1px solid #E8DCD5;border-radius:8px;font-size:13px;
+            color:#7A6A64;cursor:pointer;background:#fff;}
+        .date-chip:hover{background:#FDF0E0;border-color:#D4AF7A;}
+        .empty{text-align:center;color:#A89A94;padding:50px;background:#fff;border-radius:12px;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 挑策划团队</h1>
+                <p>同一类目多家团队可选，先看哪天有空档，满了就换时段或换团队</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="main.html">资源库</a>
+                <a href="project.html">婚礼项目</a>
+                <a href="plan.html">婚礼方案</a>
+                <a href="package.html">全包套餐</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="filter">
+            <h2>按婚期挑团队</h2>
+            <div class="sub">选好服务类别和婚期，下面会列出这一类目所有团队当天的忙闲情况。<b>绿色"可约"可直接点，点了会带你去发起邀约</b>；标"约满"的团队可以看别的时段或换一家。</div>
+            <div class="filter-row">
+                <label>服务类别</label>
+                <select id="sel_category"></select>
+                <label>婚期</label>
+                <input type="date" id="txt_date">
+                <button class="btn" id="btn_search">查看团队档期</button>
+            </div>
+        </div>
+
+        <div class="summary" id="summary"></div>
+        <div class="grid" id="grid"></div>
+
+        <div class="panel" id="altPanel">
+            <h3 id="altTitle">同类可约团队（换团队）</h3>
+            <div class="date-list" id="altList"></div>
+        </div>
+        <div class="panel" id="datePanel">
+            <h3 id="dateTitle">该团队近期可约日期（换个日子）</h3>
+            <div class="date-list" id="dateList"></div>
+        </div>
+    </div>
+
+    <script src="axios.js"></script>
+    <script src="js/config.js"></script>
+    <script>
+    // ========== 挑团队页逻辑 ==========
+    let account = localStorage.getItem("currentAccount") || "";
+    let curCategory = "婚礼策划";
+    let curDate = "";
+
+    // 状态文案映射
+    function fullReasonText(t){
+        return t.full ? (t.fullReason || "当天已满") : "";
+    }
+
+    // 加载服务分类下拉
+    async function loadCategories(){
+        let res = await axios.get(API_BASE+"/merchant/getCategories");
+        let html = "";
+        for(let c of res.data){
+            let sel = (c===curCategory) ? " selected" : "";
+            html += '<option value="'+c+'"'+sel+'>'+c+'</option>';
+        }
+        document.querySelector("#sel_category").innerHTML = html;
+    }
+
+    // 核心：查询该类目当天全部团队忙闲
+    async function loadOverview(){
+        curCategory = document.querySelector("#sel_category").value || curCategory;
+        curDate = document.querySelector("#txt_date").value;
+        if(!curDate){ alert("请先选择婚期"); return; }
+        document.querySelector("#altPanel").style.display="none";
+        document.querySelector("#datePanel").style.display="none";
+
+        let res = await axios.get(API_BASE+"/team/overview",{params:{category:curCategory,weddingDate:curDate}});
+        let arr = res.data || [];
+        let okCount = arr.filter(t=>!t.full).length;
+        document.querySelector("#summary").innerHTML = curDate+" · <b>"+curCategory+"</b> 共 "+arr.length+
+            " 家团队，其中 <b>"+okCount+" 家</b>当天还有空档";
+
+        if(arr.length===0){
+            document.querySelector("#grid").innerHTML='<div class="empty">该类目暂无可合作团队</div>';
+            return;
+        }
+        let html="";
+        for(let t of arr){
+            // 时段胶囊：可约的绿色可点，占用/休息灰色不可点
+            let slotHtml="";
+            for(let s of t.slots){
+                let cls = s.free ? "slot free" : "slot busy";
+                let attr = s.free ? (' onclick="pickSlot(\''+t.mid+'\',\''+s.slot+'\')"') : "";
+                slotHtml += '<span class="'+cls+'"'+attr+'>'+s.slot+' · '+s.label+'</span>';
+            }
+            // 满档标签
+            let tag = "";
+            if(t.full){
+                let rest = (t.fullReason==="当天休息");
+                tag = '<span class="tag '+(rest?"tag-rest":"tag-full")+'">'+(rest?"当天休息":"已约满")+'</span>';
+            }else{
+                tag = '<span class="tag tag-ok">有 '+t.freeCount+' 个时段可约</span>';
+            }
+            // 满档团队给两个选择：换团队 / 看其他日期
+            let choice="";
+            if(t.full){
+                choice = '<div class="choice"><b>这个团队 '+curDate+' 已满档</b><br>'+
+                    '① 想留着这家 → 点「看其他日期」换个日子；② 想尽快定 → 点「换一家团队」看同类还有谁有空。</div>'+
+                    '<div class="actions">'+
+                    '<button class="btn btn-ghost" onclick="showAlternatives(\''+t.mid+'\')">换一家团队</button>'+
+                    '<button class="btn btn-ghost" onclick="showFreeDates(\''+t.mid+'\',\''+t.name+'\')">看其他日期</button>'+
+                    '</div>';
+            }else{
+                choice = '<div class="choice">点上面绿色的时段即可发起邀约，锁定档期后等团队确认。</div>';
+            }
+            html += '<div class="card'+(t.full?" full":"")+'">'+
+                '<div class="card-head"><div><div class="card-img">'+(t.image||"💐")+'</div>'+
+                '<div class="card-name">'+t.name+'</div></div>'+tag+'</div>'+
+                '<div class="card-intro">'+t.intro+'</div>'+
+                '<div class="price">¥'+t.price+' <small>起'+(t.holidayRate>0?(' · 节假日+'+t.holidayRate+'%'):'')+'</small></div>'+
+                '<div class="slots">'+slotHtml+'</div>'+ choice +'</div>';
+        }
+        document.querySelector("#grid").innerHTML = html;
+    }
+
+    // 点可约时段：带 mid / 日期 / 时段 跳到项目页发起邀约
+    function pickSlot(mid, slot){
+        if(!account){ alert("请先登录"); location.href="login.html"; return; }
+        location.href = "project.html?mid="+encodeURIComponent(mid)+
+            "&date="+encodeURIComponent(curDate)+"&slot="+encodeURIComponent(slot);
+    }
+
+    // 换团队：查同类其他未满档团队
+    async function showAlternatives(excludeMid){
+        let res = await axios.get(API_BASE+"/team/alternatives",{params:{
+            category:curCategory, weddingDate:curDate, excludeMid:excludeMid
+        }});
+        let arr = res.data || [];
+        let panel = document.querySelector("#altPanel");
+        document.querySelector("#altTitle").textContent="同类可约团队（"+curDate+" 还有空档）";
+        if(arr.length===0){
+            document.querySelector("#altList").innerHTML='<span style="font-size:13px;color:#A89A94;">抱歉，这一类目当天没有其他空档团队了，建议看看其他日期。</span>';
+        }else{
+            let html="";
+            for(let t of arr){
+                html += '<div class="date-chip" onclick="goTeam(\''+t.mid+'\',\''+(t.firstFree||"全天")+'\')">'+
+                    (t.image||"💐")+' '+t.name+' · ¥'+t.price+'（'+t.freeCount+'个时段可约，点它直接邀约 '+t.firstFree+'）'+'</div>';
+            }
+            document.querySelector("#altList").innerHTML=html;
+        }
+        panel.style.display="block";
+        panel.scrollIntoView({behavior:"smooth"});
+    }
+
+    // 点备选团队：带该团队当天第一个可约时段，直接去发起邀约
+    function goTeam(mid, slot){
+        location.href = "project.html?mid="+encodeURIComponent(mid)+
+            "&date="+encodeURIComponent(curDate)+"&slot="+encodeURIComponent(slot);
+    }
+
+    // 看其他日期：查该团队未来 90 天可约日期
+    async function showFreeDates(mid, name){
+        let start = curDate;
+        let d = new Date(curDate); d.setMonth(d.getMonth()+3);
+        let end = d.toISOString().slice(0,10);
+        let res = await axios.get(API_BASE+"/team/freeDates",{params:{mid:mid,start:start,end:end}});
+        let arr = res.data || [];
+        let panel = document.querySelector("#datePanel");
+        document.querySelector("#dateTitle").textContent=name+" 近期可约日期（点日期切换查看）";
+        if(arr.length===0){
+            document.querySelector("#dateList").innerHTML='<span style="font-size:13px;color:#A89A94;">未来 3 个月暂无空档，建议换一家团队。</span>';
+        }else{
+            let html="";
+            // 最多显示 24 个日期，避免刷屏
+            for(let dt of arr.slice(0,24)){
+                html += '<div class="date-chip" onclick="switchDate(\''+dt+'\')">'+dt+'</div>';
+            }
+            document.querySelector("#dateList").innerHTML=html;
+        }
+        panel.style.display="block";
+        panel.scrollIntoView({behavior:"smooth"});
+    }
+
+    // 切换日期：改查询日期并重新看全景
+    function switchDate(dt){
+        document.querySelector("#txt_date").value = dt;
+        loadOverview();
+        window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    document.querySelector("#btn_search").onclick = loadOverview;
+    document.querySelector("#sel_category").onchange = loadOverview;
+
+    async function init(){
+        if(!account){ location.href="login.html"; return; }
+        let r = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+        document.querySelector("#roleBadge").textContent =
+            String(r.data).trim()==="admin"?"系统管理员":(String(r.data).trim()==="merchant"?"入驻商家":"普通用户");
+        // 默认日期：今天起 30 天后，方便直接看到有数据的场景
+        let d = new Date(); d.setDate(d.getDate()+30);
+        document.querySelector("#txt_date").value = d.toISOString().slice(0,10);
+        await loadCategories();
+        loadOverview();
+    }
+    init();
+    </script>
+</body>
+</html>

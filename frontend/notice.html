@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 消息中心</title>
+    <style>
+        /* ========== 消息中心 · 婚礼主题视觉 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:900px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:18px;align-items:center;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .toolbar{display:flex;justify-content:space-between;align-items:center;margin:22px 0 14px;}
+        .toolbar span{font-size:13px;color:#8B7B75;}
+        .btn{padding:8px 16px;background:#B76E79;color:#fff;border:none;border-radius:7px;font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .list{background:#fff;border:1px solid #F0E4DC;border-radius:12px;overflow:hidden;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .item{padding:18px 22px;border-bottom:1px solid #F5EEE9;display:flex;gap:16px;align-items:flex-start;}
+        .item:last-child{border-bottom:none;}
+        .item.unread{background:#FFFCF8;border-left:3px solid #C69B5A;}
+        .dot{width:8px;height:8px;border-radius:50%;background:#C69B5A;margin-top:7px;flex-shrink:0;}
+        .dot.read{background:#E8DCD5;}
+        .content{flex:1;}
+        .content .title{font-size:14px;font-weight:600;color:#4A3C3C;}
+        .content .text{font-size:13px;color:#7A6A64;margin-top:6px;line-height:1.7;}
+        .content .time{font-size:11px;color:#B0A5A0;margin-top:8px;}
+        .btn-small{padding:5px 12px;font-size:12px;background:#C69B5A;}
+        .btn-small:hover{background:#B08548;}
+        .empty{text-align:center;color:#A89A94;padding:60px;background:#fff;
+            border-radius:12px;border:1px dashed #E8DCD5;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 消息中心</h1>
+                <p>审批结果、预约进度，重要通知都在这里</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="unreadBadge">0 条未读</span>
+                <a href="main.html">资源库</a>
+                <a href="team.html">挑团队</a>
+                <a href="booking.html">我的预约</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <span id="tipText">按时间从新到旧排列</span>
+            <button class="btn" id="btn_refresh">刷新消息</button>
+        </div>
+        <div class="list" id="div_list"></div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+
+// 加载消息列表和未读数
+async function loadNotices(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let res = await axios.get(API_BASE+"/notice/myList",{params:{account:account}});
+    let arr = res.data;
+    let un = await axios.get(API_BASE+"/notice/unreadCount",{params:{account:account}});
+    document.querySelector("#unreadBadge").textContent = String(un.data).trim()+" 条未读";
+    document.querySelector("#tipText").textContent =
+        arr && arr.length ? "共 "+arr.length+" 条消息（最近 50 条）" : "暂无消息";
+
+    if(!arr || arr.length===0){
+        document.querySelector("#div_list").innerHTML = '<div class="empty">还没有消息，去预约服务商或提交授权申请试试</div>';
+        return;
+    }
+    let html = '';
+    for(let n of arr){
+        let isUnread = n.isRead === 0;
+        html += '<div class="item '+(isUnread?'unread':'')+'">'+
+            '<span class="dot '+(isUnread?'':'read')+'"></span>'+
+            '<div class="content">'+
+            '<div class="title">'+n.title+'</div>'+
+            '<div class="text">'+n.content+'</div>'+
+            '<div class="time">'+String(n.createTime||'').substring(0,16)+'</div>'+
+            '</div>'+
+            (isUnread?'<button class="btn btn-small" onclick="markRead('+n.id+')">标为已读</button>':'')+
+            '</div>';
+    }
+    document.querySelector("#div_list").innerHTML = html;
+}
+
+// 标记已读：只能标记自己的消息（后端也校验 account）
+async function markRead(id){
+    let res = await axios.get(API_BASE+"/notice/markRead",{params:{id:id,account:account}});
+    if(String(res.data).trim()==="true"){ loadNotices(); }
+    else{ alert("操作失败"); }
+}
+
+document.querySelector("#btn_refresh").onclick = loadNotices;
+loadNotices();
+</script>
+</body>
+</html>

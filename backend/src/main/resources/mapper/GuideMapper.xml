@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.GuideMapper">
+
+    <!-- 全部流程步骤：stepNo 升序，前端按这个顺序画时间轴 -->
+    <select id="findAll" resultType="com.hq.entity.Guide">
+        select id, stepNo, phase, title, advance, category, detail, tip
+        from guide order by stepNo
+    </select>
+
+    <!-- 按阶段筛选：phase 传空字符串时不加 where 条件，返回全部 -->
+    <select id="findByPhase" resultType="com.hq.entity.Guide">
+        select id, stepNo, phase, title, advance, category, detail, tip
+        from guide
+        <where>
+            <if test="phase != null and phase != ''">
+                phase = #{phase}
+            </if>
+        </where>
+        order by stepNo
+    </select>
+</mapper>

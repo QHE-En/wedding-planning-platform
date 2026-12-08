@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 忘记密码</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;min-height:100vh;
+            display:flex;align-items:center;justify-content:center;padding:32px 16px;
+            background:linear-gradient(135deg,#fdf8f5 0%,#f9ece6 50%,#f4ddd8 100%);
+            overflow-x:hidden;color:#4A3C3C;}
+        body::before,body::after{content:"";position:absolute;border-radius:50%;opacity:.35;}
+        body::before{width:420px;height:420px;background:#f6d9d2;top:-140px;left:-120px;}
+        body::after{width:360px;height:360px;background:#efe0c9;bottom:-120px;right:-100px;}
+        .card{width:420px;max-width:100%;padding:40px;background:rgba(255,255,255,.96);
+            border-radius:18px;box-shadow:0 16px 40px rgba(156,90,102,.14);position:relative;z-index:1;margin:auto;}
+        h1{font-size:22px;color:#9C5A66;text-align:center;letter-spacing:2px;}
+        .sub{font-size:13px;color:#9B8B85;text-align:center;margin:10px 0 28px;line-height:1.7;}
+        label{display:block;font-size:13px;color:#7A6A64;margin:16px 0 8px;}
+        input{width:100%;height:44px;padding:0 14px;border:1px solid #E8DCD5;border-radius:9px;
+            font-size:14px;background:#FFFCFA;color:#4A3C3C;}
+        input:focus{outline:none;border-color:#C9909A;}
+        .btn{width:100%;height:46px;margin-top:26px;background:#B76E79;color:#fff;border:none;
+            border-radius:9px;font-size:15px;cursor:pointer;letter-spacing:2px;}
+        .btn:hover{background:#9C5A66;}
+        .back{display:block;text-align:center;margin-top:18px;font-size:13px;
+            color:#B76E79;text-decoration:none;}
+        .back:hover{text-decoration:underline;}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>重置密码</h1>
+        <div class="sub">输入注册时的账号与绑定手机号，匹配成功后设置新密码</div>
+        <label>账号</label><input type="text" id="txt_account" placeholder="请输入账号">
+        <label>绑定手机号</label><input type="text" id="txt_phone" placeholder="请输入注册时的手机号">
+        <label>新密码</label><input type="password" id="txt_new" placeholder="请输入新密码">
+        <button class="btn" id="btn_reset">确认重置</button>
+        <a class="back" href="login.html">← 返回登录</a>
+    </div>
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+document.querySelector("#btn_reset").onclick = async function(){
+    let account = document.querySelector("#txt_account").value.trim();
+    let phone = document.querySelector("#txt_phone").value.trim();
+    let newPwd = document.querySelector("#txt_new").value.trim();
+    if(!account || !phone || !newPwd){ alert("请填写完整信息"); return; }
+    let res = await axios.get(API_BASE+"/user/resetPassword",{
+        params:{account:account, phone:phone, newPwd:newPwd}
+    });
+    let r = String(res.data).trim();
+    if(r==="ok"){ alert("密码重置成功，请重新登录"); location.href="login.html"; }
+    else if(r==="mismatch"){ alert("账号与手机号不匹配，请检查后重试"); }
+    else{ alert("重置失败："+r); }
+};
+</script>
+</body>
+</html>

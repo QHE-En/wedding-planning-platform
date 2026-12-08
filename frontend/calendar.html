@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼档期日历</title>
+    <style>
+        /* ========== 日历页 · 婚礼主题视觉 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1180px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:18px;align-items:center;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .toolbar{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:18px 22px;
+            margin:20px 0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+        .toolbar label{font-size:13px;color:#7A6A64;}
+        select,input{padding:0 12px;height:38px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:14px;color:#4A3C3C;background:#FFFCFA;}
+        .btn{padding:9px 18px;background:#B76E79;color:#fff;border:none;border-radius:7px;
+            font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .cal{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:22px;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .cal-title{text-align:center;font-size:18px;color:#9C5A66;margin-bottom:18px;font-weight:500;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#F7EDE7;color:#9C5A66;font-size:13px;padding:12px;text-align:center;}
+        td{border:1px solid #F3EAE4;width:14.28%;height:96px;vertical-align:top;padding:8px;font-size:12px;}
+        .day-num{font-size:13px;color:#4A3C3C;margin-bottom:6px;}
+        .day-num.other{color:#C9BAB3;}
+        .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:8px;margin:2px;
+            background:#FBE8EC;color:#9C5A66;}
+        .tag-full{background:#F6E7DA;color:#B9843A;}
+        .legend{margin-top:16px;font-size:12px;color:#9B8B85;display:flex;gap:20px;flex-wrap:wrap;}
+        .legend span{display:inline-flex;align-items:center;gap:6px;}
+        .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+        .empty{text-align:center;color:#A89A94;padding:50px;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 婚礼档期日历</h1>
+                <p>按月查看服务商的预约占用，红点为已排档期，金点为待确认</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="main.html">资源库</a>
+                <a href="schedule.html">行程安排</a>
+                <a href="booking.html">预约管理</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <label>选择月份</label>
+            <input type="month" id="sel_month">
+            <label>服务商</label>
+            <select id="sel_merchant" style="min-width:220px;"><option value="">全部服务商</option></select>
+            <button class="btn" id="btn_refresh">刷新日历</button>
+        </div>
+
+        <div class="cal">
+            <div class="cal-title" id="cal_title">2027年5月 · 档期一览</div>
+            <table id="cal_table"></table>
+            <div class="legend">
+                <span><i class="dot" style="background:#B76E79;"></i>有预约（含时段）</span>
+                <span><i class="dot" style="background:#B9843A;"></i>待确认占档</span>
+                <span>点服务商下拉可只看某一家的档期</span>
+            </div>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+
+// 初始化月份为当前月，也可从 URL 接收
+function initMonth(){
+    let m = new URLSearchParams(location.search).get("month");
+    document.querySelector("#sel_month").value = m || new Date().toISOString().slice(0,7);
+}
+
+// 加载服务商下拉
+async function loadMerchants(){
+    let res = await axios.get(API_BASE+"/merchant/getAll");
+    let html = '<option value="">全部服务商</option>';
+    for(let m of res.data){ html += '<option value="'+m.mid+'">'+m.mid+' · '+m.name+'</option>'; }
+    document.querySelector("#sel_merchant").innerHTML = html;
+}
+
+// 画月历：按日期把预约数据填进对应格子
+async function renderCalendar(){
+    let month = document.querySelector("#sel_month").value;
+    let mid = document.querySelector("#sel_merchant").value;
+    if(!month){ return; }
+    let [y,mo] = month.split("-").map(Number);
+    let first = new Date(y, mo-1, 1);
+    let start = month+"-01";
+    let lastDay = new Date(y, mo, 0).getDate();
+    let end = month+"-"+String(lastDay).padStart(2,"0");
+
+    let res = await axios.get(API_BASE+"/booking/calendar",{params:{start:start,end:end,mid:mid}});
+    let rows = res.data || [];
+    let map = {};
+    for(let r of rows){ map[r.dt] = r; }
+
+    document.querySelector("#cal_title").textContent = y+"年"+mo+"月 · 档期一览";
+
+    // 表头：周日到周六
+    let html = '<tr>'+['日','一','二','三','四','五','六'].map(d=>'<th>周'+d+'</th>').join('')+'</tr><tr>';
+    // 月初前面的空格
+    for(let i=0;i<first.getDay();i++){ html += '<td></td>'; }
+    for(let d=1;d<=lastDay;d++){
+        let ds = month+"-"+String(d).padStart(2,"0");
+        let weekday = new Date(y,mo-1,d).getDay();
+        html += '<td>';
+        html += '<div class="day-num">'+d+'</div>';
+        if(map[ds]){
+            let r = map[ds];
+            html += '<span class="tag">'+r.cnt+' 单 · '+(r.slots||'全天')+'</span>';
+            html += '<div style="font-size:11px;color:#9B8B85;margin-top:4px;">'+(r.names||'').slice(0,18)+'</div>';
+        }
+        html += '</td>';
+        if(weekday===6 && d<lastDay){ html += '</tr><tr>'; }
+    }
+    html += '</tr>';
+    document.querySelector("#cal_table").innerHTML = html;
+}
+
+document.querySelector("#btn_refresh").onclick = renderCalendar;
+document.querySelector("#sel_merchant").onchange = renderCalendar;
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let res = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    let role = String(res.data).trim();
+    document.querySelector("#roleBadge").textContent =
+        role==="planner"?"婚礼策划师":(role==="merchant"?"入驻商家":"新人用户");
+    initMonth();
+    await loadMerchants();
+    renderCalendar();
+}
+init();
+</script>
+</body>
+</html>

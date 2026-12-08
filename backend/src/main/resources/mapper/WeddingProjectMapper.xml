@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.WeddingProjectMapper">
+
+    <insert id="add" parameterType="com.hq.entity.WeddingProject">
+        insert into wedding_project(account,name,weddingDate,address,budgetId,status)
+        values(#{account},#{name},#{weddingDate},#{address},#{budgetId},'draft')
+    </insert>
+
+    <!-- 我的项目列表，status 为空时不加筛选 -->
+    <select id="findByAccount" resultType="com.hq.entity.WeddingProject">
+        select id,account,name,weddingDate,address,budgetId,status,createTime
+        from wedding_project
+        where account = #{account}
+        <if test="status != null and status != ''">
+            and status = #{status}
+        </if>
+        order by createTime desc
+    </select>
+
+    <select id="findAll" resultType="com.hq.entity.WeddingProject">
+        select id,account,name,weddingDate,address,budgetId,status,createTime
+        from wedding_project order by createTime desc
+    </select>
+
+    <select id="findById" resultType="com.hq.entity.WeddingProject">
+        select id,account,name,weddingDate,address,budgetId,status,createTime
+        from wedding_project where id = #{id}
+    </select>
+
+    <!-- 归属校验：防止用户改别人的项目 -->
+    <select id="belongsTo" resultType="int">
+        select count(*) from wedding_project where id = #{id} and account = #{account}
+    </select>
+
+    <!-- 草稿阶段更新基础信息；非草稿由 Service 拒绝调用 -->
+    <update id="updateDraft">
+        update wedding_project
+        set name = #{name}, weddingDate = #{weddingDate},
+            address = #{address}, budgetId = #{budgetId}
+        where id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        update wedding_project set status = #{status} where id = #{id}
+    </update>
+
+    <!-- 项目详情在 Service 里组装：项目本身 + 意向商家 + 邀约列表 -->
+    <select id="detail" resultType="java.util.Map">
+        select id, account, name, weddingDate, address, budgetId, status, createTime
+        from wedding_project where id = #{id}
+    </select>
+</mapper>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hq.mapper.ScheduleMapper">
+
+    <!-- 查单个档期槽位 -->
+    <select id="findSlot" resultType="com.hq.entity.Schedule">
+        select id, mid, weddingDate, timeSlot, status, lockExpire, invitationId
+        from schedule
+        where mid = #{mid} and weddingDate = #{weddingDate} and timeSlot = #{timeSlot}
+    </select>
+
+    <!--
+      四层校验之一：档期是否被占用
+      booked 已预约占用 / locked 临时锁定 都算占用；free 空闲可约；rest 单独校验
+      excludeId>0 时排除自己（同一项目内重复校验场景）
+      时段互斥规则：全天与上午/下午/晚上互相冲突
+    -->
+    <select id="occupiedCount" resultType="int">
+        select count(*) from schedule
+        where mid = #{mid}
+          and weddingDate = #{weddingDate}
+          and status in ('booked','locked')
+          and id != #{excludeId}
+          and (
+                timeSlot = #{timeSlot}
+             or timeSlot = '全天'
+             or #{timeSlot} = '全天'
+          )
+    </select>
+
+    <!-- 四层校验之二：是否休息日（当天任意时段设为 rest 就不可约） -->
+    <select id="restCount" resultType="int">
+        select count(*) from schedule
+        where mid = #{mid} and weddingDate = #{weddingDate} and status = 'rest'
+    </select>
+
+    <!--
+      临时锁定：若该槽位已存在则改成 locked 并写到期时间和邀约号；否则插入新记录
+      MySQL 用 insert ... on duplicate key update 实现 upsert（唯一键 mid+date+slot）
+    -->
+    <insert id="lockSlot">
+        insert into schedule(mid, weddingDate, timeSlot, status, lockExpire, invitationId)
+        values(#{mid}, #{weddingDate}, #{timeSlot}, 'locked',
+               date_add(now(), interval 48 hour), #{invitationId})
+        on duplicate key update
+            status = 'locked',
+            lockExpire = date_add(now(), interval 48 hour),
+            invitationId = values(invitationId)
+    </insert>
+
+    <!-- 邀约被接受：档期正式占用 -->
+    <update id="occupySlot">
+        update schedule set status = 'booked', invitationId = #{invitationId}
+        where id = #{id}
+    </update>
+
+    <!-- 释放场景：邀约取消/拒绝/超时 → 档期恢复空闲 -->
+    <update id="releaseByInvitation">
+        update schedule set status = 'free', lockExpire = null, invitationId = null
+        where invitationId = #{invitationId} and status in ('locked','booked')
+    </update>
+
+    <!-- 项目取消/完成：批量释放该项目全部邀约占用的档期 -->
+    <update id="releaseByProject">
+        update schedule s
+        join booking b on s.invitationId = b.id
+        set s.status = 'free', s.lockExpire = null, s.invitationId = null
+        where b.projectId = #{projectId} and s.status in ('locked','booked')
+    </update>
+
+    <!-- 管理员强制释放：业务纠纷兜底 -->
+    <update id="forceRelease">
+        update schedule set status = 'free', lockExpire = null, invitationId = null
+        where id = #{id}
+    </update>
+
+    <!-- 商家设休息日：当天所有已存在槽位改 rest；不存在的由 Service 补插全天槽位 -->
+    <update id="setRestDay">
+        update schedule set status = 'rest', lockExpire = null
+        where mid = #{mid} and weddingDate = #{weddingDate}
+          and status = 'free'
+    </update>
+
+    <!-- 取消休息日 -->
+    <update id="clearRestDay">
+        update schedule set status = 'free'
+        where mid = #{mid} and weddingDate = #{weddingDate} and status = 'rest'
+    </update>
+
+    <!-- 超时未处理的临时锁定：lockExpire 已过期 -->
+    <select id="findExpiredLocks" resultType="com.hq.entity.Schedule">
+        select id, mid, weddingDate, timeSlot, status, lockExpire, invitationId
+        from schedule
+        where status = 'locked' and lockExpire is not null and lockExpire &lt; now()
+    </select>
+
+    <!-- 日历聚合：某月每天各商家档期状态 -->
+    <select id="calendar" resultType="java.util.Map">
+        select weddingDate as dt,
+               group_concat(concat(mid,' ',timeSlot,' ',status) separator ' | ') as detail,
+               count(*) as cnt
+        from schedule
+        where weddingDate &gt;= #{start} and weddingDate &lt;= #{end}
+          and (#{mid} = '' or mid = #{mid})
+        group by weddingDate order by weddingDate
+    </select>
+
+    <!-- 商家工作台：自家全部档期 -->
+    <select id="findByMid" resultType="java.util.Map">
+        select id, mid, weddingDate as dt, timeSlot, status, lockExpire, invitationId
+        from schedule where mid = #{mid}
+        order by weddingDate, timeSlot
+    </select>
+
+    <!-- 选团队页：某分类全部团队在指定日期的档期（join merchant 关联分类） -->
+    <select id="byCategoryAndDate" resultType="java.util.Map">
+        select s.mid, m.name as merchantName, s.timeSlot, s.status
+        from schedule s join merchant m on s.mid = m.mid
+        where m.category = #{category} and m.status = '已合作'
+          and s.weddingDate = #{weddingDate}
+        order by s.mid, s.timeSlot
+    </select>
+
+    <!-- 选团队页：某团队在日期区间内的档期，供"看其他可约日期"使用 -->
+    <select id="byMidAndRange" resultType="java.util.Map">
+        select mid, weddingDate as dt, timeSlot, status
+        from schedule
+        where mid = #{mid} and weddingDate &gt;= #{start} and weddingDate &lt;= #{end}
+        order by weddingDate, timeSlot
+    </select>
+</mapper>

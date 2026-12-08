@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼服务商资源库</title>
+    <style>
+        /* ========== 商家资源库 · 婚礼主题视觉 ==========
+           香槟米白底 + 玫瑰金头图 + 卡片式服务商列表 */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1140px;margin:0 auto;}
+
+        /* 顶部横幅：模拟婚礼请柬抬头 */
+        header{
+            background:linear-gradient(120deg,#B76E79 0%,#9C5A66 100%);
+            color:#fff;padding:26px 32px;border-radius:14px;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);
+            display:flex;justify-content:space-between;align-items:center;
+            position:relative;overflow:hidden;
+        }
+        header::after{content:"❦";position:absolute;font-size:180px;opacity:.08;right:120px;top:-40px;}
+        header h1{font-size:23px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;letter-spacing:1px;}
+        .nav-links{display:flex;gap:16px;align-items:center;position:relative;z-index:1;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;opacity:.92;letter-spacing:1px;}
+        .nav-links a:hover{opacity:1;text-decoration:underline;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .red-dot{background:#C0392B;color:#fff;border-radius:9px;padding:1px 6px;font-size:11px;margin-left:3px;}
+
+        /* 概览小条 */
+        .overview{display:flex;gap:14px;margin:22px 0 0;flex-wrap:wrap;}
+        .ov{flex:1;min-width:150px;background:#fff;border:1px solid #F0E4DC;border-radius:10px;
+            padding:14px 18px;display:flex;justify-content:space-between;align-items:center;}
+        .ov .k{font-size:12px;color:#9B8B85;letter-spacing:1px;}
+        .ov .v{font-size:20px;color:#9C5A66;font-weight:600;}
+        .ov .v.gold{color:#C69B5A;}
+
+        /* 筛选栏 */
+        .search{display:flex;gap:12px;margin:22px 0;flex-wrap:wrap;}
+        #txt_name,#sel_status,#sel_category{
+            height:44px;padding:0 14px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:14px;color:#4A3C3C;background:#fff;flex:1;min-width:140px;
+        }
+        #txt_name:focus,#sel_status:focus,#sel_category:focus{outline:none;border-color:#C9909A;}
+        .btn{
+            height:44px;padding:0 20px;background:#B76E79;color:#fff;
+            border:none;border-radius:8px;font-size:14px;cursor:pointer;white-space:nowrap;letter-spacing:1px;
+        }
+        .btn:hover{background:#9C5A66;}
+        .btn-add{background:#C69B5A;} .btn-add:hover{background:#B08548;}
+        .btn-budget{background:#8C6A8E;} .btn-budget:hover{background:#755576;}
+        .btn-edit{background:#B76E79;padding:0 12px;height:30px;font-size:12px;margin-right:6px;}
+        .btn-del{background:#C08181;padding:0 12px;height:30px;font-size:12px;}
+        .btn-del:hover{background:#A96969;}
+        .btn-book{background:#C69B5A;padding:0 12px;height:30px;font-size:12px;margin-right:6px;}
+        .btn-plan{background:#6E9C7C;padding:0 12px;height:30px;font-size:12px;}
+        .btn-plan:hover{background:#547F62;}
+
+        /* 服务商卡片区 */
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:16px;}
+        .item{background:#fff;border:1px solid #F0E4DC;border-radius:12px;overflow:hidden;
+              box-shadow:0 3px 12px rgba(160,90,100,.06);transition:transform .15s,box-shadow .15s;}
+        .item:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(160,90,100,.12);}
+        .item .top{height:110px;display:flex;align-items:center;justify-content:center;
+                   background:linear-gradient(135deg,#FBF1EC,#F7E4DC);position:relative;font-size:46px;}
+        .item .cat{position:absolute;top:10px;left:10px;font-size:11px;color:#9C5A66;
+                   background:rgba(255,255,255,.85);padding:3px 9px;border-radius:10px;}
+        .item .mine{position:absolute;top:10px;right:10px;font-size:11px;color:#4F8A5B;
+                   background:rgba(255,255,255,.85);padding:3px 9px;border-radius:10px;}
+        .item .body{padding:16px;}
+        .item .name{font-size:15px;font-weight:600;color:#4A3C3C;margin-bottom:8px;}
+        .item .price{font-size:19px;color:#C0392B;font-weight:600;}
+        .item .price small{font-size:11px;color:#9B8B85;font-weight:400;}
+        .st{display:inline-block;font-size:11px;padding:3px 10px;border-radius:10px;margin-top:10px;}
+        .st-ok{background:#E8F3EA;color:#4F8A5B;}
+        .st-full{background:#FDF0E0;color:#B9843A;}
+        .st-pause{background:#F0EDEA;color:#9B8B85;}
+        .item .ops{margin-top:12px;border-top:1px solid #F5EEE9;padding-top:10px;}
+
+        /* 分页条 */
+        .pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:24px 0;}
+        .pager button{padding:8px 16px;background:#fff;border:1px solid #E8DCD5;border-radius:7px;
+            color:#9C5A66;font-size:13px;cursor:pointer;}
+        .pager button:hover{background:#FBF1EC;}
+        .pager span{font-size:13px;color:#8B7B75;}
+
+        /* 新增/修改/我的店铺面板 */
+        .panel{display:none;background:#fff;border:1px solid #F0E4DC;border-radius:12px;
+               padding:22px;margin-bottom:18px;box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .panel h3{font-size:16px;color:#9C5A66;margin-bottom:16px;letter-spacing:1px;}
+        .panel .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+        .panel input,.panel select{height:40px;padding:0 12px;border:1px solid #E8DCD5;
+            border-radius:8px;font-size:14px;color:#4A3C3C;flex:1;min-width:130px;}
+        .hint{color:#A89A94;font-size:12px;margin-top:12px;line-height:1.7;}
+        .empty{grid-column:1/-1;text-align:center;color:#A89A94;padding:50px;background:#fff;
+               border-radius:12px;border:1px dashed #E8DCD5;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 婚礼服务商资源库</h1>
+                <p>精选婚礼服务商 · 按分类与档期协同筹备你的大喜之日</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="project.html">婚礼项目</a>
+                <a href="team.html">挑策划团队</a>
+                <a href="budgetCenter.html">预算中心</a>
+                <a href="plan.html">婚礼方案</a>
+                <a href="booking.html">邀约管理</a>
+                <a href="notice.html">消息中心<span class="red-dot" id="unreadDot" style="display:none;">0</span></a>
+                <a href="guide.html">筹备指南</a>
+                <a href="package.html">全包套餐</a>
+                <a href="budget.html">预算概览</a>
+                <a href="calendar.html" id="calendarLink">档期日历</a>
+                <a href="schedule.html" id="scheduleLink">行程安排</a>
+                <a href="admin.html" id="adminLink" style="display:none;">管理后台</a>
+                <a href="merchantDesk.html" id="deskLink" style="display:none;">商家工作台</a>
+                <a href="profile.html">个人中心</a>
+                <a href="login.html" id="logoutLink">退出</a>
+            </div>
+        </header>
+
+        <!-- 资源概览 -->
+        <div class="overview">
+            <div class="ov"><span class="k">服务商总数</span><span class="v" id="ovCount">-</span></div>
+            <div class="ov"><span class="k">已合作</span><span class="v" id="ovBookable">-</span></div>
+            <div class="ov"><span class="k">预算合计</span><span class="v gold" id="ovBudget">-</span></div>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="search">
+            <input type="text" id="txt_name" placeholder="搜索服务商名称，如「婚纱」「婚宴」">
+            <select id="sel_category"><option value="">全部服务分类</option></select>
+            <select id="sel_status">
+                <option value="">全部档期</option>
+                <option value="已合作">已合作</option>
+                <option value="待审核">待审核</option>
+                <option value="已驳回">已驳回</option>
+                <option value="停用">停用</option>
+                <option value="黑名单">黑名单</option>
+            </select>
+            <button class="btn" id="btn_search">搜索</button>
+            <button class="btn btn-budget" id="btn_budget">预算概览</button>
+            <button class="btn btn-add" id="btn_showAdd">+ 新增服务商</button>
+        </div>
+
+        <!-- 新增面板（仅策划师可见） -->
+        <div id="addPanel" class="panel">
+            <h3>新增婚礼服务商</h3>
+            <div class="row">
+                <input type="text" id="add_mid" placeholder="商家编号，如 m014">
+                <input type="text" id="add_name" placeholder="服务商名称">
+                <input type="number" id="add_price" placeholder="服务报价（元）">
+                <select id="add_category"><option value="">选择分类</option></select>
+            </div>
+            <div class="row">
+                <input type="text" id="add_image" placeholder="图标 emoji 或图片地址，如 📷">
+                <select id="add_status">
+                    <option value="已合作">已合作</option>
+                    <option value="待审核">待审核</option>
+                    <option value="已驳回">已驳回</option>
+                    <option value="停用">停用</option>
+                    <option value="黑名单">黑名单</option>
+                </select>
+            </div>
+            <div class="row">
+                <button class="btn btn-add" id="btn_add">确认新增</button>
+                <button class="btn" id="btn_cancelAdd" style="background:#B0A5A0;">取消</button>
+            </div>
+            <p class="hint">提示：商家编号不可重复；仅婚礼策划师（planner）可新增、修改和删除。</p>
+        </div>
+
+        <!-- 修改面板（策划师用） -->
+        <div id="editPanel" class="panel">
+            <h3>修改服务商信息</h3>
+            <div class="row">
+                <input type="text" id="edit_mid" readonly style="background:#F5EEE9;">
+                <input type="text" id="edit_name" placeholder="服务商名称">
+                <input type="number" id="edit_price" placeholder="服务报价（元）">
+                <select id="edit_category"><option value="">选择分类</option></select>
+            </div>
+            <div class="row">
+                <input type="text" id="edit_image" placeholder="图标 emoji 或图片地址">
+                <select id="edit_status">
+                    <option value="已合作">已合作</option>
+                    <option value="待审核">待审核</option>
+                    <option value="已驳回">已驳回</option>
+                    <option value="停用">停用</option>
+                    <option value="黑名单">黑名单</option>
+                </select>
+            </div>
+            <div class="row">
+                <button class="btn" id="btn_update">确认修改</button>
+                <button class="btn" id="btn_cancelEdit" style="background:#B0A5A0;">取消</button>
+            </div>
+        </div>
+
+        <!-- 服务商卡片列表 -->
+        <div class="grid" id="div_result"></div>
+
+        <!-- 分页条 -->
+        <div class="pager">
+            <button id="btn_prev">← 上一页</button>
+            <span id="pageInfo">第 1 页</span>
+            <button id="btn_next">下一页 →</button>
+        </div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+let roleName = "";
+let isPlanner = false;
+let myMid = "";              // 服务商账号关联的店铺编号
+let page = 1, pageSize = 6;  // 分页：每页 6 张卡片
+let totalPages = 1;
+
+// 退出系统：清除本地登录状态
+document.querySelector("#logoutLink").onclick=function(){ localStorage.removeItem("currentAccount"); };
+
+// 加载服务分类下拉框
+async function loadCategories(){
+    let res = await axios.get(API_BASE+"/merchant/getCategories");
+    let opts = '<option value="">全部服务分类</option>';
+    for(let c of res.data){ opts += '<option value="'+c+'">'+c+'</option>'; }
+    document.querySelector("#sel_category").innerHTML = opts;
+    let formOpts = '<option value="">选择分类</option>';
+    for(let c of res.data){ formOpts += '<option value="'+c+'">'+c+'</option>'; }
+    document.querySelector("#add_category").innerHTML = formOpts;
+    document.querySelector("#edit_category").innerHTML = formOpts;
+    // 从筹备指南"去挑选"跳过来时 URL 带 ?category=xxx，自动选中并筛选
+    let catFromUrl = new URLSearchParams(location.search).get("category");
+    if(catFromUrl && Array.from(res.data).indexOf(catFromUrl)>=0){
+        document.querySelector("#sel_category").value = catFromUrl;
+    }
+}
+
+// 加载概览数字
+async function loadOverview(){
+    let res = await axios.get(API_BASE+"/merchant/getBudgetStats");
+    let s = res.data;
+    document.querySelector("#ovCount").textContent = s.totalCount;
+    document.querySelector("#ovBookable").textContent = s.bookableCount;
+    document.querySelector("#ovBudget").textContent = "¥"+s.totalPrice;
+}
+
+// 加载未读消息红点
+async function loadUnread(){
+    let res = await axios.get(API_BASE+"/notice/unreadCount",{params:{account:account}});
+    let n = Number(res.data);
+    if(n>0){
+        let dot = document.querySelector("#unreadDot");
+        dot.textContent = n;
+        dot.style.display = "inline";
+    }
+}
+
+// 初始化
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let role = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    roleName = String(role.data).trim();
+    isPlanner = roleName === "planner";
+    document.querySelector("#roleBadge").textContent =
+        roleName === "admin" ? "系统管理员" :
+        (roleName === "merchant" ? "入驻商家" :
+        (roleName === "planner" ? "婚礼策划师" : "新人用户"));
+    // 管理员：商家增删改由后台统一管理，资源库这里不显示新增按钮
+    if(roleName === "admin"){
+        document.querySelector("#btn_showAdd").style.display="none";
+        document.querySelector("#adminLink").style.display="inline";
+    }else if(roleName === "merchant"){
+        document.querySelector("#btn_showAdd").style.display="none";
+        document.querySelector("#deskLink").style.display="inline";
+    }else if(!isPlanner){
+        document.querySelector("#btn_showAdd").style.display="none";
+    }
+    if(roleName === "merchant"){
+        // 查出当前商家账号关联的店铺编号（用于在列表标"我的店铺"）
+        let shop = await axios.get(API_BASE+"/merchant/myShop",{params:{operator:account}});
+        if(shop.data){ myMid = shop.data.mid; }
+    }
+    await loadCategories();
+    loadOverview();
+    loadUnread();
+    doSearch();
+}
+
+// 分页搜索：名称 + 分类 + 档期 三条件
+async function doSearch(){
+    let obj = await axios.get(API_BASE+"/merchant/searchPage",{
+        params:{
+            name:document.querySelector("#txt_name").value.trim(),
+            status:document.querySelector("#sel_status").value,
+            category:document.querySelector("#sel_category").value,
+            page:page, pageSize:pageSize
+        }
+    });
+    let s = obj.data;
+    totalPages = s.pages || 1;
+    if(page > totalPages){ page = totalPages; doSearch(); return; }
+    document.querySelector("#pageInfo").textContent = "第 "+page+" / "+totalPages+" 页 · 共 "+s.total+" 家";
+    document.querySelector("#btn_prev").disabled = page<=1;
+    document.querySelector("#btn_next").disabled = page>=totalPages;
+    render(s.list);
+}
+function gotoPage(n){ page=n; doSearch(); }
+document.querySelector("#btn_prev").onclick=function(){ if(page>1) gotoPage(page-1); };
+document.querySelector("#btn_next").onclick=function(){ if(page<totalPages) gotoPage(page+1); };
+
+document.querySelector("#btn_search").onclick=function(){ gotoPage(1); };
+document.querySelector("#sel_status").onchange=function(){ gotoPage(1); };
+document.querySelector("#sel_category").onchange=function(){ gotoPage(1); };
+document.querySelector("#txt_name").onkeydown=function(e){ if(e.key==="Enter"){ gotoPage(1); } };
+
+// 把 JSON 渲染成服务商卡片
+function render(arr){
+    if(!arr || arr.length===0){
+        document.querySelector("#div_result").innerHTML='<div class="empty">没有符合条件的服务商，换个条件试试吧</div>';
+        return;
+    }
+    let str='';
+    for(let o of arr){
+        let icon = /^https?:\/\//.test(o.image) || /\.(jpg|png|jpeg|gif)$/i.test(o.image)
+            ? '<img src="'+o.image+'" style="width:80px;height:80px;object-fit:cover;border-radius:12px;">'
+            : (o.image || '💒');
+        let stCls = o.status==="已合作"?"st-ok":"st-pause";
+        let mineTag = (roleName==="merchant" && o.mid===myMid) ? '<span class="mine">我的店铺</span>' : '';
+        str+='<div class="item">'+
+             '<div class="top"><span class="cat">'+o.category+'</span>'+mineTag+icon+'</div>'+
+             '<div class="body">'+
+             '<div class="name">'+o.name+'</div>'+
+             '<div class="price">¥'+o.price+' <small>/ 场</small></div>'+
+             '<span class="st '+stCls+'">'+o.status+'</span>';
+        if(isPlanner){
+            // 策划师：修改 + 删除（任务书功能 4、5）
+            str+='<div class="ops">'+
+                 '<button class="btn btn-edit" onclick=\'openEdit('+JSON.stringify(o).replace(/'/g,"&#39;")+')\'>修改</button>'+
+                 '<button class="btn btn-del" onclick="doDelete(\''+o.mid+'\')">删除</button></div>';
+        }else if(roleName==="merchant" && o.mid===myMid){
+            // 服务商：只能管理自己的店铺
+            str+='<div class="ops"><button class="btn btn-edit" onclick="location.href=\'shop.html\'">管理我的店铺</button></div>';
+        }else if(roleName==="couple"){
+            // 新人：预约 + 加入婚礼方案
+            str+='<div class="ops">'+
+                 '<button class="btn btn-book" onclick="location.href=\'booking.html?mid='+o.mid+'\'">预约档期</button>'+
+                 '<button class="btn btn-plan" onclick="doAddPlan(\''+o.mid+'\')">加入方案</button></div>';
+        }
+        str+='</div></div>';
+    }
+    document.querySelector("#div_result").innerHTML=str;
+}
+
+// 新人：加入婚礼方案
+async function doAddPlan(mid){
+    let res = await axios.get(API_BASE+"/plan/add",{params:{account:account,mid:mid}});
+    alert(String(res.data).trim()==="true" ? "已加入婚礼方案" : "该服务商已在你的方案中");
+}
+
+// 按编号删除（任务书功能 4）
+async function doDelete(mid){
+    if(!confirm("确定删除编号 "+mid+" 的服务商吗？")) return;
+    let obj=await axios.get(API_BASE+"/merchant/deleteMerchant",{params:{mid:mid,operator:account}});
+    let r=String(obj.data).trim();
+    alert(r==="true"?"删除成功":r==="noauth"?"无权限：仅婚礼策划师可删除":"删除失败");
+    if(r==="true"){ doSearch(); loadOverview(); }
+}
+
+// 新增服务商（任务书功能 3）
+document.querySelector("#btn_showAdd").onclick=function(){ document.querySelector("#addPanel").style.display="block"; };
+document.querySelector("#btn_cancelAdd").onclick=function(){ document.querySelector("#addPanel").style.display="none"; };
+document.querySelector("#btn_add").onclick=async function(){
+    let mid=document.querySelector("#add_mid").value.trim();
+    let name=document.querySelector("#add_name").value.trim();
+    let price=document.querySelector("#add_price").value.trim();
+    let image=document.querySelector("#add_image").value.trim()||"💒";
+    let status=document.querySelector("#add_status").value;
+    let category=document.querySelector("#add_category").value||"婚礼策划";
+    if(!mid||!name||!price){ alert("请填写编号、名称和报价"); return; }
+    let obj=await axios.get(API_BASE+"/merchant/addMerchant",{
+        params:{mid:mid,name:name,price:price,image:image,status:status,category:category,operator:account}
+    });
+    let r=String(obj.data).trim();
+    alert(r==="true"?"新增成功":r==="duplicate"?"新增失败：商家编号已存在":r==="noauth"?"无权限：仅婚礼策划师可新增":"新增失败");
+    if(r==="true"){ document.querySelector("#addPanel").style.display="none"; doSearch(); loadOverview(); }
+};
+
+// 修改服务商（任务书功能 5）
+function openEdit(o){
+    document.querySelector("#edit_mid").value=o.mid;
+    document.querySelector("#edit_name").value=o.name;
+    document.querySelector("#edit_price").value=o.price;
+    document.querySelector("#edit_category").value=o.category;
+    document.querySelector("#edit_image").value=o.image||"";
+    document.querySelector("#edit_status").value=o.status;
+    document.querySelector("#editPanel").style.display="block";
+}
+document.querySelector("#btn_cancelEdit").onclick=function(){ document.querySelector("#editPanel").style.display="none"; };
+document.querySelector("#btn_update").onclick=async function(){
+    let mid=document.querySelector("#edit_mid").value.trim();
+    let name=document.querySelector("#edit_name").value.trim();
+    let price=document.querySelector("#edit_price").value.trim();
+    let image=document.querySelector("#edit_image").value.trim()||"💒";
+    let status=document.querySelector("#edit_status").value;
+    let category=document.querySelector("#edit_category").value||"婚礼策划";
+    if(!mid||!name||!price){ alert("请填写完整信息"); return; }
+    let obj=await axios.get(API_BASE+"/merchant/updateMerchant",{
+        params:{mid:mid,name:name,price:price,image:image,status:status,category:category,operator:account}
+    });
+    let r=String(obj.data).trim();
+    alert(r==="true"?"修改成功":r==="noauth"?"无权限：仅婚礼策划师可修改":"修改失败");
+    if(r==="true"){ document.querySelector("#editPanel").style.display="none"; doSearch(); loadOverview(); }
+};
+
+document.querySelector("#btn_budget").onclick=function(){ location.href="budget.html"; };
+
+init();
+</script>
+</body>
+</html>

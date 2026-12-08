@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 婚礼行程安排表</title>
+    <style>
+        /* ========== 行程安排页 · 婚礼主题视觉 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#FDF8F5;color:#4A3C3C;padding:30px;}
+        .wrap{max-width:1240px;margin:0 auto;}
+        header{background:linear-gradient(120deg,#B76E79,#9C5A66);color:#fff;padding:24px 30px;
+            border-radius:14px;display:flex;justify-content:space-between;align-items:center;
+            box-shadow:0 8px 24px rgba(156,90,102,.18);}
+        header h1{font-size:21px;letter-spacing:2px;}
+        header p{font-size:13px;opacity:.88;margin-top:8px;}
+        .nav-links{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+        .nav-links a{color:#fff;text-decoration:none;font-size:13px;}
+        .badge{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:14px;font-size:12px;}
+        .toolbar{background:#fff;border:1px solid #F0E4DC;border-radius:12px;padding:18px 22px;
+            margin:20px 0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+        .toolbar label{font-size:13px;color:#7A6A64;}
+        select,input{padding:0 12px;height:38px;border:1px solid #E8DCD5;border-radius:8px;
+            font-size:14px;color:#4A3C3C;background:#FFFCFA;}
+        .btn{padding:9px 18px;background:#B76E79;color:#fff;border:none;border-radius:7px;
+            font-size:13px;cursor:pointer;}
+        .btn:hover{background:#9C5A66;}
+        .stats{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+        .stat{flex:1;min-width:150px;background:#fff;border:1px solid #F0E4DC;border-radius:12px;
+            padding:18px 22px;box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        .stat .num{font-size:26px;color:#9C5A66;}
+        .stat .lbl{font-size:12px;color:#9B8B85;margin-top:6px;}
+        table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;
+            box-shadow:0 4px 16px rgba(160,90,100,.08);}
+        th{background:#F7EDE7;color:#9C5A66;font-size:13px;text-align:left;padding:14px 16px;}
+        td{padding:14px 16px;font-size:13px;border-top:1px solid #F3EAE4;}
+        .st{display:inline-block;font-size:11px;padding:4px 10px;border-radius:10px;}
+        .st-pending{background:#FDF0E0;color:#B9843A;}
+        .st-confirmed{background:#E8F3EA;color:#4F8A5B;}
+        .st-rejected{background:#F0EDEA;color:#9B8B85;}
+        .slot{display:inline-block;padding:4px 10px;border-radius:8px;background:#F3E8EF;color:#9C5A66;font-size:12px;}
+        .empty{text-align:center;color:#A89A94;padding:50px;}
+        .group-date{background:#FBF3EE;font-weight:500;color:#9C5A66;}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>禧联云 · 婚礼行程安排表</h1>
+                <p>策划师总览：每个项目有哪些服务商、谁在哪天哪个时段服务哪位新人</p>
+            </div>
+            <div class="nav-links">
+                <span class="badge" id="roleBadge">角色</span>
+                <a href="main.html">资源库</a>
+                <a href="calendar.html">档期日历</a>
+                <a href="booking.html">预约管理</a>
+                <a href="dashboard.html">数据看板</a>
+                <a href="notice.html">消息中心</a>
+                <a href="login.html">退出</a>
+            </div>
+        </header>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="toolbar">
+            <label>起始日期</label><input type="date" id="start_date">
+            <label>结束日期</label><input type="date" id="end_date">
+            <label>服务商</label>
+            <select id="sel_merchant" style="min-width:180px;"><option value="">全部服务商</option></select>
+            <label>新人账号</label><input type="text" id="txt_account" placeholder="留空查全部" style="width:140px;">
+            <button class="btn" id="btn_query">查询行程</button>
+            <button class="btn" id="btn_clear" style="background:#B0A5A0;">清空条件</button>
+        </div>
+
+        <div id="div_list"></div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){ alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat"); return Promise.reject(error); }
+);
+
+let account = localStorage.getItem("currentAccount") || "";
+
+function stLabel(s){
+    if(s==="pending") return '<span class="st st-pending">待确认</span>';
+    if(s==="accepted") return '<span class="st st-confirmed">已确认</span>';
+    return '<span class="st st-rejected">已拒绝</span>';
+}
+
+// 默认查未来三个月
+function initDates(){
+    let now = new Date();
+    document.querySelector("#start_date").value = now.toISOString().slice(0,8)+"01";
+    let end = new Date(now.getFullYear(), now.getMonth()+3, 0);
+    document.querySelector("#end_date").value = end.toISOString().slice(0,10);
+}
+
+async function loadMerchants(){
+    let res = await axios.get(API_BASE+"/merchant/getAll");
+    let html = '<option value="">全部服务商</option>';
+    for(let m of res.data){ html += '<option value="'+m.mid+'">'+m.mid+' · '+m.name+'</option>'; }
+    document.querySelector("#sel_merchant").innerHTML = html;
+}
+
+async function query(){
+    let start = document.querySelector("#start_date").value;
+    let end = document.querySelector("#end_date").value;
+    let mid = document.querySelector("#sel_merchant").value;
+    let acc = document.querySelector("#txt_account").value.trim();
+    if(!start || !end){ alert("请选择日期范围"); return; }
+    let res = await axios.get(API_BASE+"/booking/schedule",{
+        params:{start:start,end:end,mid:mid,account:acc}
+    });
+    let arr = res.data || [];
+
+    // 顶部统计卡：总安排数、已确认、待确认、涉及服务商数
+    let confirmed = arr.filter(x=>x.status==="accepted").length;
+    let pending = arr.filter(x=>x.status==="pending").length;
+    let mids = new Set(arr.map(x=>x.mid));
+    document.querySelector("#stats").innerHTML =
+        '<div class="stat"><div class="num">'+arr.length+'</div><div class="lbl">区间内安排总数</div></div>'+
+        '<div class="stat"><div class="num" style="color:#4F8A5B;">'+confirmed+'</div><div class="lbl">已确认档期</div></div>'+
+        '<div class="stat"><div class="num" style="color:#B9843A;">'+pending+'</div><div class="lbl">待确认（占档）</div></div>'+
+        '<div class="stat"><div class="num" style="color:#C69B5A;">'+mids.size+'</div><div class="lbl">涉及服务商</div></div>';
+
+    if(arr.length===0){
+        document.querySelector("#div_list").innerHTML = '<div class="panel empty">该条件下暂无行程安排</div>';
+        return;
+    }
+    let html = '<table><tr><th>婚期</th><th>时段</th><th>新人账号</th><th>服务商</th><th>服务分类</th><th>状态</th><th>需求说明</th></tr>';
+    let lastDate = "";
+    for(let b of arr){
+        let rowStart = (b.dt!==lastDate) ? ' class="group-date"' : '';
+        lastDate = b.dt;
+        html += '<tr'+rowStart+'><td>'+b.dt+'</td><td><span class="slot">'+(b.timeSlot||'全天')+'</span></td>'+
+                '<td>'+b.account+'</td><td>'+(b.merchantName||b.mid)+'</td>'+
+                '<td>'+(b.category||'—')+'</td><td>'+stLabel(b.status)+'</td>'+
+                '<td>'+(b.message||'—')+'</td></tr>';
+    }
+    html += '</table>';
+    document.querySelector("#div_list").innerHTML = html;
+}
+
+document.querySelector("#btn_query").onclick = query;
+document.querySelector("#btn_clear").onclick = function(){
+    initDates();
+    document.querySelector("#sel_merchant").value = "";
+    document.querySelector("#txt_account").value = "";
+    query();
+};
+
+async function init(){
+    if(!account){ alert("请先登录"); location.href="login.html"; return; }
+    let res = await axios.get(API_BASE+"/user/getRole",{params:{account:account}});
+    let role = String(res.data).trim();
+    document.querySelector("#roleBadge").textContent =
+        role==="planner"?"婚礼策划师":(role==="merchant"?"入驻商家":"新人用户");
+    initDates();
+    await loadMerchants();
+    query();
+}
+init();
+</script>
+</body>
+</html>

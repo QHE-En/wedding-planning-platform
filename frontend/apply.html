@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>禧联云 · 服务商授权申请进度</title>
+    <style>
+        /* ========== 申请进度页 · 与登录注册同一套婚礼视觉 ========== */
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+            min-height:100vh;display:flex;justify-content:center;
+            /* 与注册页同一套可滚动居中方案 */
+            padding:32px 16px;overflow-x:hidden;overflow-y:auto;
+            background:linear-gradient(135deg,#fdf8f5 0%,#f9ece6 50%,#f4ddd8 100%);
+        }
+        .card{
+            width:460px;max-width:100%;padding:38px 40px;margin:auto;background:rgba(255,255,255,.96);
+            border-radius:18px;box-shadow:0 20px 60px rgba(160,90,100,.15);
+            border:1px solid rgba(212,175,122,.35);
+        }
+        .brand{text-align:center;margin-bottom:20px;}
+        .brand .mark{font-size:28px;color:#D4AF7A;letter-spacing:6px;}
+        .brand h1{font-size:23px;color:#9C5A66;letter-spacing:3px;margin:8px 0;}
+        .brand .slogan{font-size:13px;color:#8B7B75;margin-top:8px;line-height:1.7;}
+        .field{margin-bottom:14px;}
+        .field label{display:block;color:#7A6A64;font-size:13px;margin-bottom:7px;}
+        .field input{width:100%;height:42px;padding:0 14px;font-size:14px;color:#4A3C3C;
+            border:1px solid #E8DCD5;border-radius:8px;background:#FFFCFA;}
+        .field input:focus{outline:none;border-color:#C9909A;box-shadow:0 0 0 3px rgba(183,110,121,.12);}
+        .btn{width:100%;height:44px;background:linear-gradient(135deg,#B76E79,#9C5A66);
+            color:#fff;border:none;border-radius:8px;font-size:14px;letter-spacing:3px;cursor:pointer;}
+        .result{margin-top:20px;padding:20px;border-radius:10px;background:#FBF4EE;
+            border-left:3px solid #D4AF7A;font-size:13px;color:#7A6A64;line-height:1.9;display:none;}
+        .result .title{font-size:16px;color:#9C5A66;font-weight:600;margin-bottom:8px;}
+        .result a{color:#B76E79;}
+        .links{text-align:center;margin-top:18px;}
+        .links a{color:#B76E79;font-size:13px;text-decoration:none;}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand">
+            <div class="mark">◆</div>
+            <h1>授权申请进度</h1>
+            <div class="slogan">服务商账号需经婚礼策划师审核<br>通过后方可登录禧联云平台</div>
+        </div>
+
+        <div class="field">
+            <label>申请账号</label>
+            <input type="text" id="txt_account" placeholder="输入你提交的服务商申请账号">
+        </div>
+        <button class="btn" id="btn_query">查询进度</button>
+
+        <!-- 查询结果区：根据 pending/approved/rejected/none 显示不同文案 -->
+        <div class="result" id="div_result"></div>
+
+        <div class="links"><a href="register.html">← 返回注册</a> ｜ <a href="login.html">前往登录 →</a></div>
+    </div>
+
+<script src="axios.js"></script>
+<script src="js/config.js"></script>
+<script>
+axios.interceptors.response.use(
+    function(response){ return response; },
+    function(error){
+        alert("请求失败：后端服务未启动，请在 IDEA 中 Rebuild 并重启 Tomcat");
+        return Promise.reject(error);
+    }
+);
+
+// 查询申请进度：调用 /apply/status，返回 pending / approved / rejected / none
+async function queryStatus(){
+    let account = document.querySelector("#txt_account").value.trim();
+    if(!account){ alert("请输入申请账号"); return; }
+
+    let obj = await axios.get(API_BASE+"/apply/status",{params:{account:account}});
+    let st = String(obj.data).trim();
+    let box = document.querySelector("#div_result");
+    box.style.display = "block";
+
+    // 不同状态给不同提示，通过后直接给出登录入口
+    if(st === "pending"){
+        box.innerHTML = '<div class="title">⏳ 审核中</div>'+
+            '账号 <b>'+account+'</b> 的授权申请已提交，婚礼策划师正在审核。<br>'+
+            '通过后即可用申请时的账号密码登录。';
+    }else if(st === "approved"){
+        box.innerHTML = '<div class="title">✅ 已通过</div>'+
+            '恭喜！账号 <b>'+account+'</b> 已获得服务商授权。<br>'+
+            '请使用申请时填写的账号密码 <a href="login.html">前往登录 →</a>';
+    }else if(st === "rejected"){
+        box.innerHTML = '<div class="title">❌ 未通过</div>'+
+            '账号 <b>'+account+'</b> 的申请未通过审核。<br>'+
+            '可更换账号 <a href="register.html">重新提交申请 →</a>';
+    }else{
+        box.innerHTML = '<div class="title">未查到申请</div>'+
+            '账号 <b>'+account+'</b> 没有服务商授权申请记录。<br>'+
+            '如需成为授权服务商，请先 <a href="register.html">提交申请 →</a>';
+    }
+}
+
+document.querySelector("#btn_query").onclick = queryStatus;
+
+// 从注册页跳过来时 URL 带 ?account=xxx，自动填入并查询
+let params = new URLSearchParams(location.search);
+let accountFromUrl = params.get("account");
+if(accountFromUrl){
+    document.querySelector("#txt_account").value = accountFromUrl;
+    queryStatus();
+}
+</script>
+</body>
+</html>
